@@ -43,7 +43,7 @@
         <div id="stp-bpdu-payload" class="st-bpdu-payload" data-stp-bpdu-payload hidden aria-live="polite">
           <strong>O bilhete chegou · conteúdo simplificado</strong>
           <dl><dt>Quem enviou</dt><dd data-stp-bpdu-sender>Aguardando envio</dd><dt>Raiz que conhece</dt><dd data-stp-bpdu-root>Aguardando envio</dd><dt>Custo anunciado até ela</dt><dd data-stp-bpdu-cost>Aguardando envio</dd></dl>
-          <p class="st-bpdu-data-note">Esta BPDU é mensagem de controle; não é o frame de dados que uma aplicação envia.</p>
+          <p class="st-bpdu-data-note">A BPDU também é transportada em um frame Ethernet. Aqui, a diferença é o conteúdo: mensagem de controle do STP, não dados de usuário enviados pela aplicação.</p>
         </div>
         <p class="st-teaching-feedback" data-stp-bpdu-feedback role="status" aria-live="polite">Envie o bilhete para observar os campos que os switches comparam.</p>
         <div class="st-bpdu-match" data-stp-bpdu-match hidden>

@@ -53,7 +53,7 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertContains(response, "data-stp-lab")
         self.assertContains(response, "loops-stp-model.js")
         self.assertContains(response, "loops-stp-concept.js")
-        for selector in ("data-rstp-lab", "data-rstp-fail", "data-rstp-tick", "data-rstp-reset", "data-mstp-lab", "data-mstp-map", "data-mstp-root", "data-mstp-failure", "data-protection-scene", "data-protection-trigger", "data-st-checkpoint"):
+        for selector in ("data-rstp-lab", "data-rstp-fail", "data-rstp-tick", "data-rstp-reset", "data-mstp-lab", "data-mstp-map", "data-mstp-root", "data-mstp-failure", "data-protection-story", "data-protection-trigger", "data-st-checkpoint"):
             self.assertContains(response, selector, html=False)
         self.assertContains(response, "Proposal")
         self.assertContains(response, "Agreement")
@@ -127,7 +127,10 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertNotIn("data-stp-bpdu-match-field", html)
         self.assertNotIn('<select id="st-bpdu-match-', html)
         self.assertNotIn('type="radio" name="stp-rf-', html)
-        self.assertIn("classic-stp-visual-8", html)
+        self.assertIn("spanning-tree-concept.css?v=stp-refine-7", html)
+        self.assertIn("spanning-tree-concept.js?v=stp-refine-8", html)
+        self.assertIn("Non-designated · Blocking", html)
+        self.assertIn("data-rstp-play", html)
         self.assertIn("classic-stp-lesson-7", html)
         self.assertRegex(html, re.compile(r'data-stp-cost="sw1-sw2"[^>]*>.*?<option selected>4</option>', re.S))
         self.assertRegex(html, re.compile(r'data-stp-cost="sw1-sw3"[^>]*>.*?<option selected>19</option>', re.S))
@@ -159,6 +162,9 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn("st-message-compare", css)
         self.assertIn("state-packet-arrival", css)
         self.assertIn("prefers-reduced-motion", css)
+        self.assertIn("is-alt-active", css)
+        self.assertIn("mstp-context.is-shared .city-route-orange", css)
+        self.assertIn("protection-caution .context-glossary [role=\"tooltip\"]{white-space:normal", css)
         self.assertIn("matchedBpduTargets", js)
         self.assertIn("rapidFailure.rootPorts.sw2", js)
         self.assertIn("stateDescriptions", js)
@@ -183,7 +189,12 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn("NetStudyStpModel.calculate", script)
         self.assertIn("data-protection-trigger", script)
         self.assertNotIn("setInterval", script)
-        self.assertNotIn("requestAnimationFrame", script)
+        self.assertIn("data-rstp-play", response.content.decode())
+        self.assertIn("data-rstp-frame-motion", response.content.decode())
+        self.assertIn("data-rstp-rapid", response.content.decode())
+        self.assertIn("proposal", script)
+        self.assertIn("Alternate · Discarding", response.content.decode())
+        self.assertIn("A BPDU também é transportada em um frame Ethernet", response.content.decode())
 
     def test_mstp_guided_visual_precedes_collapsed_configuration_workbench(self):
         response = self.client.get(reverse("learning:spanning_tree_concept"))
@@ -207,6 +218,29 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn(".mstp-logical-links>path.msti-blocked", css)
         self.assertIn(".mstp-logical-links>path.msti-disconnected", css)
         self.assertIn("prefers-reduced-motion", css)
+        self.assertLess(html.index('data-mstp-scenario='), demo_at)
+        self.assertIn("duas linhas de ônibus", html)
+        self.assertIn("VLAN 10 → MSTI 1 · VLAN 20 → MSTI 1", html)
+        self.assertIn("VLAN 10 → MSTI 1 · VLAN 20 → MSTI 2", html)
+        self.assertIn("data-mstp-link-choice", html)
+        self.assertIn("data-mstp-rf=\"failure\"", html)
+        self.assertIn("data-mstp-scenario", (Path(settings.BASE_DIR) / "static/js/spanning-tree-concept.js").read_text(encoding="utf-8"))
+
+    def test_protection_stories_explain_events_before_reaction_and_offer_visual_tickets(self):
+        html = self.client.get(reverse("learning:spanning_tree_concept")).content.decode()
+        for key in ("edge", "bpdu", "root", "loop"):
+            self.assertIn(f'data-protection-story="{key}"', html)
+            self.assertIn(f'data-protection-trigger="{key}"', html)
+        for phrase in ("root-inconsistent", "loop-inconsistent", "SW3", "Datacenter", "BPDUs esperadas deixam de chegar", "BPDU Guard"):
+            self.assertIn(phrase, html)
+        self.assertIn("data-protection-tickets", html)
+        self.assertEqual(html.count("data-ticket=\""), 4)
+        script = (Path(settings.BASE_DIR) / "static/js/spanning-tree-concept.js").read_text(encoding="utf-8")
+        self.assertIn("data-protection-feedback", script)
+        self.assertIn("choice === correct", script)
+        self.assertIn("err-disabled", script)
+        self.assertNotIn("data-protection-scene", html)
+        self.assertNotIn("data-protection-stage", html)
 
     def test_both_lessons_have_distinct_route_and_checkpoint_ids(self):
         loops = self.client.get(reverse("learning:loops_concept")).content.decode()

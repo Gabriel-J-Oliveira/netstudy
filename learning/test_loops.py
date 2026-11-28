@@ -91,7 +91,6 @@ class NetworkLoopsLessonTests(TestCase):
             "data-stp-election-priority",
             "data-stp-election-mac",
             "4096",
-            "4 + 4 = 8",
             "Disabled",
             "Uma porta bloqueada não é um cabo desconectado",
             "data-stp-role-choice",
@@ -104,8 +103,32 @@ class NetworkLoopsLessonTests(TestCase):
             "data-stp-pause",
             "Rapid Fire",
             "data-stp-rapid-item",
+            "data-stp-bpdu-field",
+            "data-stp-bpdu-target",
+            "Frame Ethernet",
+            "BPDUs",
+            "Administrativo",
+            "Financeiro",
+            "Datacenter",
+            "data-stp-rapid-message",
+            "data-stp-rapid-winner",
+            "data-stp-rapid-path",
+            "data-stp-rapid-role",
+            "data-stp-rapid-state",
+            "data-stp-rapid-recovery",
+            "st-role-canvas",
+            "custo 19",
+            "data-state-packet",
+            "data-stp-state-next",
+            "Já sabemos como os switches conversam",
+            "Encontramos nossa raiz",
         ):
             self.assertIn(fragment, html)
+        self.assertNotIn("data-stp-bpdu-match-field", html)
+        self.assertNotIn('<select id="st-bpdu-match-', html)
+        self.assertNotIn('type="radio" name="stp-rf-', html)
+        self.assertIn("classic-stp-visual-8", html)
+        self.assertIn("classic-stp-lesson-7", html)
         self.assertRegex(html, re.compile(r'data-stp-cost="sw1-sw2"[^>]*>.*?<option selected>4</option>', re.S))
         self.assertRegex(html, re.compile(r'data-stp-cost="sw1-sw3"[^>]*>.*?<option selected>19</option>', re.S))
         self.assertRegex(html, re.compile(r'data-stp-cost="sw2-sw3"[^>]*>.*?<option selected>4</option>', re.S))
@@ -124,6 +147,22 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn('"Non-designated Port"', model)
         self.assertIn('role, "Non-designated Port"', tests)
         self.assertIn('state, "Blocking"', tests)
+
+    def test_classic_stp_refinements_use_visual_association_and_varied_rapid_fire(self):
+        response = self.client.get(reverse("learning:spanning_tree_concept"))
+        html = response.content.decode()
+        self.assertEqual(len(re.findall(r'data-stp-rapid-item="[a-z]+"', html)), 6)
+        for activity in ("message", "election", "path", "role", "state", "failure"):
+            self.assertIn(f'data-stp-rapid-item="{activity}"', html)
+        css = (Path(settings.BASE_DIR) / "static/css/spanning-tree-concept.css").read_text(encoding="utf-8")
+        js = (Path(settings.BASE_DIR) / "static/js/loops-stp-concept.js").read_text(encoding="utf-8")
+        self.assertIn("st-message-compare", css)
+        self.assertIn("state-packet-arrival", css)
+        self.assertIn("prefers-reduced-motion", css)
+        self.assertIn("matchedBpduTargets", js)
+        self.assertIn("rapidFailure.rootPorts.sw2", js)
+        self.assertIn("stateDescriptions", js)
+        self.assertNotIn("data-stp-rapid-check", js)
 
     def test_stp_questions_move_to_distinct_checkpoint_and_keep_existing_items(self):
         self.assertEqual(len(SPANNING_TREE_QUESTIONS), 18)

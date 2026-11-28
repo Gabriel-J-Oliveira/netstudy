@@ -317,8 +317,13 @@
 
 
     const bpduPayload = teaching.querySelector("[data-stp-bpdu-payload]");
+    const bpduMatch = teaching.querySelector("[data-stp-bpdu-match]");
+    const bpduMatchFeedback = teaching.querySelector("[data-stp-bpdu-match-feedback]");
+    let selectedBpduField = "";
+    const matchedBpduTargets = new Set();
     const receiveBpdu = () => {
       bpduPayload.hidden = false;
+      bpduMatch.hidden = false;
       teaching.querySelector("[data-stp-bpdu-sender]").textContent = "SW2 · Bridge ID 32768 / MAC final :02";
       teaching.querySelector("[data-stp-bpdu-root]").textContent = "SW1 · Bridge ID 32768 / MAC final :01";
       teaching.querySelector("[data-stp-bpdu-cost]").textContent = "4";
@@ -334,14 +339,42 @@
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) receiveBpdu();
       else bpduFeedback.textContent = "A BPDU está seguindo de SW2 para SW1. Quando chegar, o bilhete será aberto.";
     });
-    teaching.querySelector("[data-stp-bpdu-match-check]").addEventListener("click", () => {
-      const fields = Object.fromEntries([...teaching.querySelectorAll("[data-stp-bpdu-match-field]")].map((field) => [field.dataset.stpBpduMatchField, field.value]));
-      const feedback = teaching.querySelector("[data-stp-bpdu-match-feedback]");
-      if (Object.values(fields).some((value) => !value)) feedback.textContent = "Associe os três campos antes de conferir.";
-      else if (fields.sender !== "sender") feedback.textContent = "O campo Emissor identifica a bridge que enviou o bilhete, por seu Bridge ID.";
-      else if (fields.root !== "root") feedback.textContent = "Raiz conhecida é o Root ID anunciado na BPDU, não o endereço de quem a enviou.";
-      else if (fields.cost !== "cost") feedback.textContent = "O custo anunciado é o custo acumulado até a raiz; não identifica o emissor nem a raiz.";
-      else feedback.textContent = "Associação completa: emissor/Bridge ID, raiz/Root ID e custo/Root Path Cost.";
+    bpduMatch.addEventListener("click", (event) => {
+      const field = event.target.closest("[data-stp-bpdu-field]");
+      const target = event.target.closest("[data-stp-bpdu-target]");
+      if (field) {
+        if (matchedBpduTargets.has(field.dataset.stpBpduField)) return;
+        selectedBpduField = field.dataset.stpBpduField;
+        bpduMatch.querySelectorAll("[data-stp-bpdu-field]").forEach((button) => button.setAttribute("aria-pressed", String(button === field)));
+        bpduMatchFeedback.textContent = `${field.textContent.trim()} selecionado. Agora escolha o que esse campo informa.`;
+        return;
+      }
+      if (!target) return;
+      const targetId = target.dataset.stpBpduTarget;
+      if (matchedBpduTargets.has(targetId)) return;
+      if (!selectedBpduField) {
+        bpduMatchFeedback.textContent = "Primeiro escolha um campo do bilhete; depois associe sua função.";
+        return;
+      }
+      if (selectedBpduField !== targetId) {
+        const hints = {
+          sender: "Bridge ID identifica a bridge que enviou a BPDU; Root ID informa a raiz anunciada.",
+          root: "Root ID indica qual raiz a bridge conhece; Bridge ID identifica quem enviou.",
+          cost: "Root Path Cost é a soma do caminho até a raiz; não identifica uma bridge.",
+        };
+        bpduMatchFeedback.textContent = hints[targetId];
+        return;
+      }
+      matchedBpduTargets.add(targetId);
+      target.setAttribute("aria-pressed", "true");
+      target.classList.add("is-matched");
+      const source = bpduMatch.querySelector(`[data-stp-bpdu-field="${targetId}"]`);
+      source.setAttribute("aria-pressed", "false");
+      source.disabled = true;
+      source.classList.add("is-matched");
+      selectedBpduField = "";
+      if (matchedBpduTargets.size === 3) bpduMatchFeedback.textContent = "Associação completa: Bridge ID identifica o emissor, Root ID informa a raiz conhecida, e Root Path Cost anuncia o custo acumulado até ela.";
+      else bpduMatchFeedback.textContent = "Ligação correta. Escolha outro campo do bilhete para continuar.";
     });
     const election = teaching.querySelector("[data-stp-election]");
     const electionFeedback = election.querySelector("[data-stp-election-feedback]");
@@ -358,10 +391,12 @@
     const renderElection = () => {
       election.querySelector('[data-stp-card-priority="sw3"]').textContent = String(sw3Priority);
       const winner = bridgeWinner();
+      const awaitingSecondPrediction = electionPhase === 2 && secondReady;
+      const rootRevealed = electionPhase >= 2 && !awaitingSecondPrediction;
       bridgeCards.forEach((card) => {
-        const isWinner = electionPhase === 2 && !secondReady ? card.dataset.stpBridgeCard === "sw1" : card.dataset.stpBridgeCard === winner.id;
-        card.classList.toggle("is-root-candidate", (electionPhase === 2 && !secondReady || electionPhase >= 3) && isWinner);
-        card.querySelector("[data-stp-card-result]").textContent = electionPhase < 2 ? "aguardando comparação" : isWinner ? "Root Bridge eleita" : "não venceu esta eleição";
+        const isWinner = awaitingSecondPrediction ? false : electionPhase === 2 ? card.dataset.stpBridgeCard === "sw1" : card.dataset.stpBridgeCard === winner.id;
+        card.classList.toggle("is-root-candidate", rootRevealed && isWinner);
+        card.querySelector("[data-stp-card-result]").textContent = !rootRevealed ? (awaitingSecondPrediction ? "aguardando sua previsão" : "aguardando comparação") : isWinner ? "Root Bridge eleita" : "não venceu esta eleição";
       });
       election.querySelector("[data-stp-election-priority-result]").textContent = electionPhase >= 1
         ? (sw3Priority === 32768 ? "Empate: SW1, SW2 e SW3 têm prioridade 32768. Agora o MAC pode desempatar." : `SW3 tem prioridade ${sw3Priority}, menor que 32768; a prioridade decide antes do MAC.`)
@@ -395,6 +430,7 @@
       secondPrediction = "";
       election.querySelector("[data-stp-election-run-second]").disabled = true;
       renderElection();
+      electionFeedback.textContent = "A prioridade do Datacenter agora é 4096. Registre sua previsão antes de revelar o resultado.";
       election.querySelector("[data-stp-election-second-feedback]").textContent = "A prioridade de SW3 agora é 4096. Compare antes de prever.";
     });
     election.querySelector("[data-stp-election-second]").addEventListener("click", (event) => {
@@ -505,28 +541,137 @@
     rolePractice.querySelector("[data-stp-role-reset]").addEventListener("click", resetRoles);
     resetRoles();
     const stateDescriptions = {
-      Blocking: "Recebe BPDUs para acompanhar mudanças, mas não aprende MACs nem encaminha dados de usuário. O enlace pode continuar fisicamente conectado.",
-      Listening: "Participa da decisão STP e recebe BPDUs; ainda não aprende endereços MAC nem encaminha dados de usuário.",
-      Learning: "Recebe BPDUs e aprende endereços MAC, mas ainda não encaminha dados de usuário.",
-      Forwarding: "Recebe BPDUs, aprende MACs e encaminha dados de usuário.",
-      Disabled: "Interface fora de operação, por exemplo quando o enlace físico está desconectado; não participa do encaminhamento.",
+      Blocking: { bpdu: true, mac: false, data: false },
+      Listening: { bpdu: true, mac: false, data: false },
+      Learning: { bpdu: true, mac: true, data: false },
+      Forwarding: { bpdu: true, mac: true, data: true },
+      Disabled: { bpdu: false, mac: false, data: false },
     };
-    teaching.querySelector("[data-stp-state-practice]").addEventListener("click", (event) => {
+    const statePractice = teaching.querySelector("[data-stp-state-practice]");
+    const stateFeedback = statePractice.querySelector("[data-stp-state-feedback]");
+    const stateEvents = ["bpdu", "mac", "data"];
+    const stateEventLabels = { bpdu: "recepção de BPDU", mac: "aprendizado do endereço MAC", data: "tentativa de encaminhamento do frame de usuário" };
+    const renderStateEvents = () => {
+      const activeState = statePractice.dataset.state || "Blocking";
+      const permissions = stateDescriptions[activeState];
+      statePractice.querySelectorAll("[data-stp-port-state]").forEach((item) => item.setAttribute("aria-pressed", String(item.dataset.stpPortState === activeState)));
+      statePractice.querySelectorAll("[data-state-event]").forEach((item, index) => {
+        const kind = item.dataset.stateEvent;
+        const attempted = index < Number(statePractice.dataset.eventStep || 0);
+        const allowed = permissions[kind];
+        item.dataset.result = attempted ? (allowed ? "Permitido" : "Impedido") : "Pendente";
+        item.classList.toggle("is-allowed", attempted && allowed);
+        item.classList.toggle("is-denied", attempted && !allowed);
+      });
+      const next = statePractice.querySelector("[data-stp-state-next]");
+      const step = Number(statePractice.dataset.eventStep || 0);
+      next.disabled = step >= stateEvents.length;
+      next.textContent = step >= stateEvents.length ? "Sequência observada" : `Simular ${stateEventLabels[stateEvents[step]]}`;
+    };
+    statePractice.addEventListener("click", (event) => {
       const button = event.target.closest("[data-stp-port-state]");
-      if (!button) return;
-      teaching.querySelectorAll("[data-stp-port-state]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-      teaching.querySelector("[data-stp-state-practice]").dataset.state = button.dataset.stpPortState;
-      teaching.querySelector("[data-stp-state-feedback]").textContent = `${button.dataset.stpPortState}: ${stateDescriptions[button.dataset.stpPortState]}`;
+      if (button) {
+        statePractice.dataset.state = button.dataset.stpPortState;
+        statePractice.dataset.eventStep = "0";
+        statePractice.querySelectorAll("[data-state-packet]").forEach((packet) => packet.classList.remove("is-animating", "is-denied"));
+        stateFeedback.textContent = `${button.dataset.stpPortState} selecionado. A sequência recomeçou para este estado.`;
+        renderStateEvents();
+        return;
+      }
+      if (event.target.closest("[data-stp-state-reset]")) {
+        statePractice.dataset.eventStep = "0";
+        statePractice.querySelectorAll("[data-state-packet]").forEach((packet) => packet.classList.remove("is-animating", "is-denied"));
+        stateFeedback.textContent = `Sequência reiniciada. ${statePractice.dataset.state} está selecionado.`;
+        renderStateEvents();
+        return;
+      }
+      if (!event.target.closest("[data-stp-state-next]")) return;
+      const step = Number(statePractice.dataset.eventStep || 0);
+      if (step >= stateEvents.length) return;
+      const kind = stateEvents[step];
+      const allowed = stateDescriptions[statePractice.dataset.state][kind];
+      statePractice.querySelectorAll("[data-state-packet]").forEach((item) => item.classList.remove("is-animating", "is-denied"));
+      const packet = statePractice.querySelector(`[data-state-packet="${kind}"]`);
+      packet.classList.toggle("is-animating", allowed);
+      packet.classList.toggle("is-denied", !allowed);
+      statePractice.dataset.eventStep = String(step + 1);
+      statePractice.dataset.event = kind;
+      stateFeedback.textContent = allowed
+        ? `${step + 1}/3 · ${stateEventLabels[kind]} permitida em ${statePractice.dataset.state}. ${kind === "bpdu" ? "A porta acompanha a informação de controle." : kind === "mac" ? "O switch aprende o MAC de origem nesta etapa." : "O frame de usuário pode seguir pela porta em Forwarding."}`
+        : `${step + 1}/3 · ${stateEventLabels[kind]} impedida em ${statePractice.dataset.state}. ${kind === "bpdu" ? "A interface Disabled não participa da troca de BPDUs." : kind === "mac" ? "Blocking e Listening não aprendem endereços MAC." : statePractice.dataset.state === "Learning" ? "Learning aprende MACs, mas ainda não encaminha dados." : "Esta porta não está em Forwarding."}`;
+      renderStateEvents();
     });
+    statePractice.dataset.state = "Blocking";
+    statePractice.dataset.eventStep = "0";
+    renderStateEvents();
     renderElection();
-    teaching.querySelector("[data-stp-rapid]").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-stp-rapid-check]");
-      if (!button) return;
-      const item = button.closest("[data-stp-rapid-item]");
-      const selected = item.querySelector("input:checked");
-      const feedback = item.querySelector('[role="status"]');
-      feedback.textContent = !selected ? "Escolha uma previsão antes de conferir. " + item.dataset.feedback : selected.value === item.dataset.answer ? "Previsão sustentada. " + item.dataset.feedback : "Compare a evidência do enunciado e ajuste a previsão. " + item.dataset.feedback;
-      item.dataset.checked = selected?.value === item.dataset.answer ? "true" : "false";
+    const rapid = teaching.querySelector("[data-stp-rapid]");
+    const rapidRoot = model.calculate(switches, links);
+    const rapidFailure = model.calculate(switches, links, "sw1-sw2");
+    const reportRapid = (item, message, correct) => {
+      item.dataset.checked = String(Boolean(correct));
+      item.classList.toggle("is-correct", Boolean(correct));
+      item.classList.toggle("is-incorrect", !correct);
+      item.querySelector("[data-stp-rapid-feedback]").textContent = message;
+    };
+    rapid.addEventListener("click", (event) => {
+      const message = event.target.closest("[data-stp-rapid-message]");
+      if (message) {
+        const item = message.closest("[data-stp-rapid-item]");
+        const correct = message.dataset.stpRapidMessage === "bpdu";
+        item.querySelectorAll("[data-stp-rapid-message]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === message)));
+        reportRapid(item, correct ? "BPDU identificada: é um bilhete de controle entre switches, com informações usadas para organizar a árvore. O frame de dados transporta a carga da aplicação." : "Esse frame leva dados da aplicação. Procure a mensagem com Bridge ID, Root ID e custo até a raiz.", correct);
+        return;
+      }
+      const winner = event.target.closest("[data-stp-rapid-winner]");
+      if (winner) {
+        const item = winner.closest("[data-stp-rapid-item]");
+        const correct = winner.dataset.stpRapidWinner === rapidRoot.rootId;
+        item.querySelectorAll("[data-stp-rapid-winner]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === winner)));
+        reportRapid(item, correct ? "SW1 vence: as prioridades empatam em 32768, então o menor MAC final (:01) desempata." : "Prioridades iguais: compare o MAC final. :01 é menor que :02 e :03; reveja o cartão escolhido.", correct);
+        return;
+      }
+      const path = event.target.closest("[data-stp-rapid-path]");
+      if (path) {
+        const item = path.closest("[data-stp-rapid-item]");
+        item.querySelectorAll("[data-stp-rapid-path]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === path)));
+        const direct = links.find((link) => link.id === "sw1-sw3").cost;
+        const via = links.find((link) => link.id === "sw1-sw2").cost + links.find((link) => link.id === "sw2-sw3").cost;
+        reportRapid(item, path.dataset.stpRapidPath === "via" ? `Caminho via SW2 selecionado. Soma ${via}; compare com o direto (${direct}) e confira a previsão.` : `Caminho direto selecionado. Soma ${direct}; o percurso via SW2 soma menos.`, path.dataset.stpRapidPath === "via");
+        return;
+      }
+      const role = event.target.closest("[data-stp-rapid-role]");
+      if (role) {
+        const item = role.closest("[data-stp-rapid-item]");
+        const correctPort = `${"sw2"}:${rapidRoot.rootPorts.sw2}`;
+        const correct = role.dataset.stpRapidRole === correctPort;
+        item.querySelectorAll("[data-stp-rapid-role]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === role)));
+        reportRapid(item, correct ? `${correctPort.replace(":", " · ")} é a Root Port: o caminho até SW1 soma 4.` : "O caminho escolhido não é o melhor para SW2. Confira as interfaces e o custo acumulado até a raiz.", correct);
+        return;
+      }
+      const state = event.target.closest("[data-stp-rapid-state]");
+      if (state) {
+        const item = state.closest("[data-stp-rapid-item]");
+        const correct = state.dataset.stpRapidState === "Learning";
+        item.querySelectorAll("[data-stp-rapid-state]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === state)));
+        reportRapid(item, correct ? "Learning recebe BPDUs e aprende o MAC de origem, mas ainda não encaminha dados de usuário." : "Compare as três evidências: recebe BPDU, aprende MAC, não encaminha dados. Esse conjunto define Learning.", correct);
+        return;
+      }
+      const recovery = event.target.closest("[data-stp-rapid-recovery]");
+      if (recovery) {
+        const item = recovery.closest("[data-stp-rapid-item]");
+        const correctPort = `${"sw2"}:${rapidFailure.rootPorts.sw2}`;
+        const correct = rapidFailure.status === "ok" && recovery.dataset.stpRapidRecovery === correctPort;
+        item.querySelectorAll("[data-stp-rapid-recovery]").forEach((choice) => choice.setAttribute("aria-pressed", String(choice === recovery)));
+        reportRapid(item, correct ? "A falha de SW1—SW2 deixa o cabo indisponível; o modelo recalcula e SW2 usa Gi0/2 via SW3. A porta percorre a transição clássica antes de encaminhar." : "A porta do enlace que falhou está Disabled. O STP precisa calcular usando os enlaces restantes; procure a interface de SW2 ligada ao caminho alternativo.", correct);
+      }
+    });
+    rapid.addEventListener("keydown", (event) => {
+      const path = event.target.closest("[data-stp-rapid-path]");
+      if (path && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        path.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
     });
   }
   render();

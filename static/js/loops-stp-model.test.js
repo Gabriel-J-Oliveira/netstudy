@@ -64,6 +64,16 @@ test("falha física marca interfaces Disabled e recalcula árvore por caminho re
   assert.equal(result.blockedLinkIds.length, 0);
 });
 
+test("após falha SW1–SW2, recalcula Root Port de SW2 pelo enlace SW2–SW3", () => {
+  const result = calculate(switches, links, "sw1-sw2");
+  assert.equal(result.status, "ok");
+  assert.equal(result.rootId, "sw1");
+  assert.equal(result.rootPorts.sw2, "Gi0/2");
+  assert.equal(result.costs.sw2, 23);
+  assert.equal(result.ports.sw2["Gi0/1"].state, "Disabled");
+  assert.equal(result.ports.sw2["Gi0/2"].role, "Root Port");
+});
+
 test("rejeita prioridade fora do contrato e topologia acima do limite", () => {
   assert.equal(calculate([{ ...switches[0], priority: 3 }, switches[1]], links.slice(0, 1)).status, "invalid");
   assert.equal(calculate(switches, [...links, { ...links[0], id: "extra" }]).status, "invalid");

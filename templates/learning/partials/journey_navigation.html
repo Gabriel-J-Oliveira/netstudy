@@ -12,7 +12,7 @@
 <nav class="journey-context" aria-label="Jornada do conteúdo">
   <strong>{{ lesson }}</strong>
   <a href="{{ checkpoint_url }}">Checkpoint deste conteúdo</a>
-  <a href="{{ exercise_url }}">Praticar na bancada contextual</a>
+  {% if exercise_url %}<a href="{{ exercise_url }}">Praticar na bancada contextual</a>{% endif %}
   {% if previous %}<a href="{{ previous.url }}">Anterior: {{ previous.title }}</a>{% endif %}
   {% if next %}<a href="{{ next.url }}">Próximo: {{ next.title }}</a>{% endif %}
   <a href="{% url 'learning:external_labs_catalog' %}">Aprofundamento GNS3</a>

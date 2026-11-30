@@ -1,0 +1,93 @@
+{% extends "learning/base.html" %}{% load static %}
+{% block title %}LACP e Link Aggregation · NetStudy{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/lacp-concept.css' %}?v=lacp-v1-1">{% endblock %}
+{% block content %}
+<main class="lacp-lesson" data-lacp-lesson>
+  <header class="lacp-hero">
+    <p class="lacp-kicker">CAMADA 2 · ENLACES REDUNDANTES</p>
+    <h1>LACP e Link Aggregation</h1>
+    <p class="lacp-lead">Vários cabos, um enlace lógico. Veja como um grupo pode atender mais conversas sem transformar uma única transferência em várias.</p>
+    <div class="lacp-key-terms" aria-label="Palavras-chave"><span>LAG / Port-channel</span><span>LACP</span><span>membros</span></div>
+  </header>
+
+  <section class="lacp-section" id="lacp-bottleneck" aria-labelledby="lacp-bottleneck-title">
+    <p class="lacp-kicker">01 · ENXERGAR</p><h2 id="lacp-bottleneck-title">Um cabo virou gargalo</h2>
+    <p>Imagine dois switches que concentram o tráfego de vários computadores. Todos precisam atravessar o mesmo cabo de 1 Gb/s. Quando várias conversas acontecem ao mesmo tempo, elas passam a disputar esse espaço. E se pudéssemos utilizar mais de um cabo como um único enlace lógico?</p>
+    <div class="lacp-member-toggle" role="group" aria-label="Comparar quantidade de membros"><button type="button" data-lacp-member-count="1" aria-pressed="true">Um cabo · 1 Gb/s nominal</button><button type="button" data-lacp-member-count="2" aria-pressed="false">Dois membros · 2 Gb/s nominal agregado</button></div>
+    <div class="lacp-compare-visual" data-lacp-overview aria-live="polite">
+      <div class="lacp-road-scene"><strong>Estrada · capacidade por direção</strong><div class="lacp-road is-single" data-lacp-road><span class="lacp-car">🚗</span><span class="lacp-road-label">1 faixa ativa</span></div><p data-lacp-road-note>Uma faixa de 1 Gb/s nominal atende as conversas que disputam este enlace.</p></div>
+      <div class="lacp-network-scene"><strong>Rede · dois switches e computadores</strong><div class="lacp-network-endpoints"><div class="lacp-host-stack"><span>PC-A</span><span>PC-B</span></div><div class="lacp-switch">SW1<small>Switch</small></div><div class="lacp-cable-group" data-lacp-cables><span class="lacp-cable is-active" aria-label="Membro físico 1"></span><span class="lacp-cable is-standby" aria-label="Membro físico 2"></span><b>LAG / Port-channel</b></div><div class="lacp-switch">SW2<small>Switch</small></div><div class="lacp-host-stack"><span>PC-C</span><span>PC-D</span></div></div><p data-lacp-capacity>Enlace lógico · 1 membro elegível · 1 Gb/s nominal por direção.</p></div>
+    </div>
+    <p class="lacp-callout"><span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lacp-tip-lag" aria-describedby="lacp-tip-lag">LAG / Port-channel</button><span id="lacp-tip-lag" role="tooltip" hidden>Grupo lógico formado por enlaces físicos compatíveis e selecionados para agregação.</span></span> é o grupo lógico. <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lacp-tip-lacp" aria-describedby="lacp-tip-lacp">LACP</button><span id="lacp-tip-lacp" role="tooltip" hidden>Protocolo que negocia e mantém o grupo; não distribui por si só os dados da aplicação.</span></span> negocia e mantém a agregação compatível. A distribuição de tráfego é uma função separada.</p>
+    <p class="lacp-caveat">A soma é capacidade nominal por direção, não throughput garantido. Um veículo continua em uma faixa; na rede, uma única conversa normalmente usa um membro.</p>
+  </section>
+
+  <section class="lacp-section" id="lacp-flows" aria-labelledby="lacp-flows-title" data-lacp-flows>
+    <p class="lacp-kicker">02 · PREVER E OBSERVAR</p><h2 id="lacp-flows-title">Mais capacidade não significa duplicar uma transferência</h2>
+    <p>Dois cabos de 1 Gb/s podem atender mais conversas ao mesmo tempo. Mas uma única conversa normalmente continua limitada ao membro em que foi colocada. A distribuição simplificada, baseada em um <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lacp-tip-hash" aria-describedby="lacp-tip-hash">critério de distribuição</button><span id="lacp-tip-hash" role="tooltip" hidden>Regra determinística do equipamento para associar os campos de um fluxo a um membro do grupo, preservando sua ordem.</span></span>, preserva o membro de cada fluxo.</p>
+    <div class="lacp-flow-controls" role="group" aria-label="Cenário de distribuição"><button type="button" data-lacp-flow-mode="single" aria-pressed="true">Fluxo único</button><button type="button" data-lacp-flow-mode="balanced" aria-pressed="false">Vários fluxos · distribuídos</button><button type="button" data-lacp-flow-mode="collision" aria-pressed="false">Vários fluxos · mesmo membro</button></div>
+    <div class="lacp-prediction" data-lacp-flow-prediction>
+      <p><strong>Antes de revelar:</strong> uma transferência pode somar a velocidade dos dois membros?</p>
+      <div role="group" aria-label="Previsão sobre um único fluxo"><button type="button" data-lacp-predict="yes">Sim, usa ambos ao mesmo tempo</button><button type="button" data-lacp-predict="no">Não, permanece em um membro</button></div>
+      <button type="button" class="lacp-primary" data-lacp-flow-reveal>Revelar distribuição</button>
+      <p class="lacp-feedback" data-lacp-flow-feedback role="status" aria-live="polite">Escolha uma previsão e um cenário para observar.</p>
+    </div>
+    <div class="lacp-flow-board" aria-label="Distribuição didática de fluxos pelos membros">
+      <div class="lacp-flow-source"><span>PC-A</span><span>PC-B</span><span>PC-C</span></div>
+      <div class="lacp-flow-members"><div class="lacp-flow-member" data-lacp-flow-member="member-1"><strong>Membro 1 · azul</strong><span>1 Gb/s nominal</span><div data-lacp-flow-lane="member-1"></div></div><div class="lacp-flow-member" data-lacp-flow-member="member-2"><strong>Membro 2 · laranja</strong><span>1 Gb/s nominal</span><div data-lacp-flow-lane="member-2"></div></div></div>
+    </div>
+    <p class="lacp-model-note">Modelo didático determinístico: hash, campos escolhidos, fabricante e demanda podem mudar a distribuição real. Membros ocupados não indicam uma medição de velocidade.</p>
+  </section>
+
+  <section class="lacp-section" id="lacp-negotiation" aria-labelledby="lacp-negotiation-title" data-lacp-negotiation>
+    <p class="lacp-kicker">03 · ENTENDER COMO CONCORDAM</p><h2 id="lacp-negotiation-title">Como os switches concordam?</h2>
+    <p>Não basta ligar dois cabos. Os equipamentos precisam saber quais interfaces pertencem ao mesmo grupo e se o outro lado está disposto a formar a agregação. O LACP troca mensagens de controle chamadas <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lacp-tip-lacpdu" aria-describedby="lacp-tip-lacpdu">LACPDUs</button><span id="lacp-tip-lacpdu" role="tooltip" hidden>Mensagens de controle do LACP. Elas não são dados da aplicação nem comprovam a entrega de um frame de usuário.</span></span>.</p>
+    <div class="lacp-negotiation-board" data-lacp-negotiation-board>
+      <div class="lacp-neg-switch"><strong>SW1 · <span data-lacp-mode-label="a">Active</span></strong><span class="lacp-neg-port">Gi0/1 <i data-lacp-member-state="member-1">Aguardando</i></span><span class="lacp-neg-port">Gi0/2 <i data-lacp-member-state="member-2">Aguardando</i></span></div>
+      <div class="lacp-control-path"><span class="lacp-lacpdu" data-lacp-packet hidden>LACPDU · controle</span><span class="lacp-control-wire"></span><strong data-lacp-group-state>Sem acordo demonstrado</strong></div>
+      <div class="lacp-neg-switch"><strong>SW2 · <span data-lacp-mode-label="b">Active</span></strong><span class="lacp-neg-port">Gi0/1 <i data-lacp-member-state="member-1">Aguardando</i></span><span class="lacp-neg-port">Gi0/2 <i data-lacp-member-state="member-2">Aguardando</i></span></div>
+    </div>
+    <p data-lacp-neg-feedback role="status" aria-live="polite">A demonstração guiada começa com Active + Active e membros compatíveis.</p>
+    <button type="button" class="lacp-primary" data-lacp-negotiate-step>Enviar LACPDU</button>
+    <details class="lacp-advanced"><summary>Experimente você mesmo · modos e compatibilidade</summary>
+      <p>Active inicia a negociação; Passive pode responder. As combinações não garantem formação sem membros compatíveis.</p>
+      <div class="lacp-mode-controls"><label>SW1<select data-lacp-mode="a"><option value="active">Active</option><option value="passive">Passive</option></select></label><label>SW2<select data-lacp-mode="b"><option value="active">Active</option><option value="passive">Passive</option></select></label></div>
+      <label class="lacp-check"><input type="checkbox" data-lacp-mismatch> Tornar Gi0/2 incompatível (chave local de agrupamento diferente)</label>
+      <button type="button" data-lacp-advanced-apply>Aplicar configuração e testar negociação</button>
+      <p class="lacp-model-note">A incompatibilidade demonstra parâmetros locais do grupo. Não significa que LACP verificou as VLANs dos dois lados. A ação exata depende da plataforma.</p>
+    </details>
+    <p class="lacp-callout">LACP negocia o grupo; não calcula o hash dos fluxos. Uma LACPDU não confirma que os dados da aplicação chegaram ao destino.</p>
+  </section>
+
+  <section class="lacp-section" id="lacp-failure" aria-labelledby="lacp-failure-title" data-lacp-failure>
+    <p class="lacp-kicker">04 · EXPERIMENTAR UMA FALHA</p><h2 id="lacp-failure-title">O que acontece quando um cabo falha?</h2>
+    <p>Preveja o resultado e desligue um membro. Depois, compare com a falha dos dois membros e restaure o grupo.</p>
+    <div class="lacp-failure-controls"><button type="button" data-lacp-fail="member-1">Falhar membro azul</button><button type="button" data-lacp-fail="member-2">Falhar membro laranja</button><button type="button" data-lacp-fail="all">Falhar todos</button><button type="button" data-lacp-restore>Restaurar topologia</button></div>
+    <div class="lacp-failure-board" data-lacp-failure-board aria-live="polite">
+      <div class="lacp-failure-members"><span data-lacp-failure-member="member-1">Membro 1 · UP</span><span data-lacp-failure-member="member-2">Membro 2 · UP</span></div>
+      <strong>Grupo lógico: UP · 2 Gb/s nominal por direção</strong>
+      <div class="lacp-failure-flows" data-lacp-failure-flows>Fluxos distribuídos entre membros elegíveis.</div>
+      <p data-lacp-failure-feedback>O STP vê o LAG válido como um enlace lógico.</p>
+    </div>
+    <p class="lacp-model-note">Com um membro ativo e <code>min-links = 1</code>, o grupo pode continuar UP com capacidade reduzida; uma transição pode causar perda ou interrupção. Sem membros, o grupo cai. Só há reconvergência STP se existir outro caminho na topologia.</p>
+    <details class="lacp-optional"><summary>Detalhe opcional · min-links e cabos independentes</summary><p><code>min-links</code> define o mínimo de membros elegíveis para manter o grupo. Cabos redundantes que não formam uma agregação válida continuam sendo links independentes e sujeitos às decisões normais do STP.</p></details>
+  </section>
+
+  <section class="lacp-section" id="lacp-rapid-fire" aria-labelledby="lacp-rapid-title" data-lacp-rapid>
+    <p class="lacp-kicker">05 · CONSOLIDAR</p><h2 id="lacp-rapid-title">Rapid Fire · observe e escolha</h2>
+    <div class="lacp-rapid-list">
+      {% for item in lacp_rapid_fire %}<article class="lacp-rapid-item" data-lacp-rapid-item="{{ item.id }}"><h3>{{ forloop.counter }} · {{ item.prompt }}</h3><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><div role="group" aria-label="Alternativas da atividade {{ forloop.counter }}">{% for value,label in item.options %}<button type="submit" name="answer" value="{{ value }}">{{ label }}</button>{% endfor %}</div></form><p class="lacp-feedback" data-lacp-rapid-feedback role="status" aria-live="polite">{{ item.kind|capfirst }} · selecione uma opção para conferir.</p></article>{% endfor %}
+    </div>
+  </section>
+
+  <section class="lacp-section lacp-summary" id="lacp-summary" aria-labelledby="lacp-summary-title">
+    <p class="lacp-kicker">06 · SÍNTESE</p><h2 id="lacp-summary-title">Vários membros, um enlace lógico</h2>
+    <div class="lacp-summary-chain" aria-label="Membros físicos → LAG → LACP negocia → distribuição por fluxo → tolerância à falha → STP vê um enlace lógico"><span>Membros físicos</span><b>→</b><span>LAG</span><b>→</b><span>LACP negocia</span><b>→</b><span>Distribuição por fluxo</span><b>→</b><span>Capacidade e tolerância a falha</span><b>→</b><span>STP vê um enlace lógico válido</span></div>
+    <p class="lacp-conclusion">Agregar enlaces não transforma uma conversa em várias. Organiza vários caminhos físicos para transportar conversas por um enlace lógico.</p>
+  </section>
+
+  {% include "learning/partials/lacp_checkpoint.html" %}
+  <p class="lacp-next-note">Com enlaces lógicos de Camada 2 organizados, continue para <a href="{% url 'learning:gateway_concept' %}">Default Gateway</a>.</p>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/lacp-model.js' %}?v=lacp-v1-1"></script><script src="{% static 'js/lacp-concept.js' %}?v=lacp-v1-1"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}

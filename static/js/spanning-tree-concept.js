@@ -663,7 +663,7 @@
           line.setAttribute("class", `st-checkpoint-physical-link ${link.state === "failed" ? "is-failed" : "is-up"}`);
           line.setAttribute("x1", from.x); line.setAttribute("y1", from.y); line.setAttribute("x2", to.x); line.setAttribute("y2", to.y); svg.append(line);
           const label = document.createElementNS(svgNS, "text"); label.setAttribute("class", "st-checkpoint-link-label");
-          const offset = link.id === "sw1-sw2" ? [-5, 0] : link.id === "sw1-sw3" ? [-26, -4] : [0, 16];
+          const offset = link.id === "sw1-sw2" ? [-5, -18] : link.id === "sw1-sw3" ? [-26, -4] : [0, 16];
           label.setAttribute("x", (from.x + to.x) / 2 + offset[0]); label.setAttribute("y", (from.y + to.y) / 2 + offset[1]);
           const compactPorts = link.ports.replace(/^SW\d+\s+/, "").replace(/\s+SW\d+\s+/, " ");
           label.textContent = link.visualPorts || (link.state === "failed" ? `${compactPorts} · DOWN` : link.ports); svg.append(label);

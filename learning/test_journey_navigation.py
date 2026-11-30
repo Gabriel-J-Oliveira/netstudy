@@ -14,7 +14,7 @@ class JourneyNavigationTests(TestCase):
         self.assertEqual(
             [lesson.key for lesson in LESSONS],
             ["OSI", "ENCAPSULATION", "MAC", "FRAME", "SWITCH", "DELIVERY", "IPV4", "ARP", "VLAN", "TRUNK",
-             "LOOPS", "SPANNING_TREE", "GATEWAY", "ROUTES", "INTERVLAN", "ICMP", "TRANSPORT", "PORTS", "DHCP", "DNS"],
+             "LOOPS", "SPANNING_TREE", "LACP", "GATEWAY", "ROUTES", "INTERVLAN", "ICMP", "TRANSPORT", "PORTS", "DHCP", "DNS"],
         )
         prior = set()
         for lesson in LESSONS:
@@ -36,8 +36,11 @@ class JourneyNavigationTests(TestCase):
                 response = self.client.get(reverse("learning:" + lesson.route))
                 self.assertContains(response, f'id="{lesson.checkpoint}"')
                 self.assertContains(response, f'#{lesson.checkpoint}')
-                self.assertContains(response, f'exercise={lesson.exercise}')
-                self.assertContains(response, f"Aula {index + 1:02} de 20")
+                if lesson.exercise:
+                    self.assertContains(response, f'exercise={lesson.exercise}')
+                else:
+                    self.assertNotContains(response, "Praticar na bancada contextual")
+                self.assertContains(response, f"Aula {index + 1:02} de {len(LESSONS)}")
                 self.assert_trail_order(response, "lesson-trail lesson-trail-sidebar")
                 for offset, direction in [(-1, "previous"), (1, "next")]:
                     links = re.findall(rf'data-trail-{direction} href="([^"]+)"', response.content.decode())
@@ -50,7 +53,7 @@ class JourneyNavigationTests(TestCase):
         self.assertEqual(re.findall(r'class="trail-link" href="([^"]+)"', html),
                          [reverse("learning:" + lesson.route) for lesson in LESSONS])
         self.assertEqual(re.findall(r'class="trail-number">(\d+)<', html),
-                         [f"{number:02}" for number in range(1, 21)])
+                         [f"{number:02}" for number in range(1, len(LESSONS) + 1)])
 
     def test_recommendation_reads_existing_checkpoint_session(self):
         session = self.client.session

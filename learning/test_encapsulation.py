@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.contrib.staticfiles import finders
 
 from .encapsulation_content import ACTIVITIES, ANALOGY, RAPID_FIRE
+from .curriculum import LESSONS
 
 
 class EncapsulationLessonTests(TestCase):
@@ -21,7 +22,7 @@ class EncapsulationLessonTests(TestCase):
 
     def test_models_and_comparison_are_rendered(self):
         response = self.client.get(self.url)
-        self.assertContains(response, "Aula 02 de 20")
+        self.assertContains(response, f"Aula 02 de {len(LESSONS)}")
         self.assertContains(response, 'data-enc-layer=', count=5)
         self.assertContains(response, 'data-path-point=', count=5)
         self.assertContains(response, 'data-frame-field=', count=8)

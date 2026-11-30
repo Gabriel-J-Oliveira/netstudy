@@ -1,7 +1,7 @@
 {% extends "learning/base.html" %}
 {% load static %}
 {% block title %}Spanning Tree — STP, RSTP e MSTP · NetStudy{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/loops-concept.css' %}"><link rel="stylesheet" href="{% static 'css/spanning-tree-concept.css' %}?v=stp-final-6">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/loops-concept.css' %}"><link rel="stylesheet" href="{% static 'css/spanning-tree-concept.css' %}?v=stp-final-7">{% endblock %}
 {% block content %}
 <main class="loops-lesson spanning-tree-lesson" data-spanning-tree>
   <header class="loops-hero"><p class="eyebrow">CAMADA 2 · REDUNDÂNCIA</p><h1>Spanning Tree — STP, RSTP e MSTP</h1><p>Na aula anterior, um enlace redundante fechou um caminho circular. Spanning Tree organiza os caminhos ativos para manter alternativas sem deixar a topologia formar um ciclo de encaminhamento.</p></header>
@@ -262,4 +262,4 @@
 </main>
 {{ spanning_tree_questions|json_script:"spanning-tree-questions" }}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/loops-stp-model.js' %}?v=classic-stp-model-2"></script><script src="{% static 'js/loops-stp-concept.js' %}?v=classic-stp-lesson-7"></script><script src="{% static 'js/spanning-tree-checkpoint-model.js' %}?v=stp-final-6"></script><script src="{% static 'js/spanning-tree-concept.js' %}?v=stp-final-6"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/loops-stp-model.js' %}?v=classic-stp-model-2"></script><script src="{% static 'js/loops-stp-concept.js' %}?v=classic-stp-lesson-7"></script><script src="{% static 'js/spanning-tree-checkpoint-model.js' %}?v=stp-final-7"></script><script src="{% static 'js/spanning-tree-concept.js' %}?v=stp-final-7"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}

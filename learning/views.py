@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import encapsulation_content, osi_content
+from .lacp_content import LACP_CHECKPOINT_QUESTIONS, LACP_RAPID_FIRE
 from .content import RAPID_FIRE
 from .exercises import ACTIVITIES, ACTIVITY_MAP, CAPABILITIES, MISCONCEPTION_LABELS, STAGES
 from .mac_exercises import (
@@ -1206,6 +1207,112 @@ def spanning_tree_concept(request):
         request, current_topic="SPANNING_TREE", spanning_tree_questions=SPANNING_TREE_QUESTIONS,
         terms=SPANNING_TREE_TERMS,
     ))
+
+
+def _lacp_public_question(question):
+    return {key: value for key, value in question.items() if key not in {"answer", "right", "wrong"}}
+
+
+def _lacp_checkpoint_context(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if not checkpoint:
+        return {"lacp_checkpoint_state": {"started": False}}
+    current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+    item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+    result = checkpoint.get("answers", {}).get(item["id"], {})
+    return {"lacp_checkpoint_state": {
+        "started": True, "current": current, "total": len(LACP_CHECKPOINT_QUESTIONS),
+        "complete": checkpoint.get("complete") is True,
+        "question": _lacp_public_question(item), "result": result,
+    }}
+
+
+def _lacp_checkpoint_response(request):
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        context = _lacp_checkpoint_context(request)
+        html = render_to_string("learning/partials/lacp_checkpoint.html", context, request=request)
+        state = context["lacp_checkpoint_state"]
+        return JsonResponse({"html": html, "complete": state.get("complete", False), "correct": state.get("result", {}).get("correct", False)})
+    return redirect(f"{reverse('learning:lacp_concept')}#lacp-checkpoint")
+
+
+def lacp_concept(request):
+    from .loop_content import SPANNING_TREE_TERMS
+    terms = SPANNING_TREE_TERMS + [
+        ("lacp", "LACP", "Link Aggregation Control Protocol: troca mensagens de controle para negociar e manter uma agregação compatível."),
+        ("lacpdu", "LACPDU", "Mensagem de controle do LACP; não é um frame de dados da aplicação."),
+        ("lag", "LAG / Port-channel", "Grupo lógico formado por enlaces físicos que foram agregados com sucesso."),
+        ("member-link", "Membro", "Um enlace físico que participa do grupo de agregação quando está disponível e compatível."),
+        ("active-passive", "Active / Passive", "Active inicia a negociação LACP; Passive pode responder. Passive + Passive não inicia a negociação."),
+        ("min-links", "min-links", "Quantidade mínima configurada de membros elegíveis necessária para manter o grupo operacional."),
+    ]
+    return render(request, "learning/lacp_concept.html", _context(
+        request, current_topic="LACP", lacp_rapid_fire=LACP_RAPID_FIRE,
+        lacp_checkpoint_state=_lacp_checkpoint_context(request)["lacp_checkpoint_state"], terms=terms,
+    ))
+
+
+@require_POST
+def lacp_rapid_fire_answer(request):
+    from .lacp_content import LACP_RAPID_FIRE
+    item_id = request.POST.get("item", "")
+    item = next((entry for entry in LACP_RAPID_FIRE if entry["id"] == item_id), None)
+    answer = request.POST.get("answer", "")
+    if not item or answer not in {option[0] for option in item["options"]}:
+        return JsonResponse({"correct": False, "feedback": "Escolha uma opção válida para esta atividade."}, status=400)
+    correct = answer == item["answer"]
+    return JsonResponse({"correct": correct, "feedback": item["right"] if correct else item["wrong"]})
+
+
+@require_POST
+def lacp_checkpoint_start(request):
+    request.session["lacp_checkpoint"] = {"current": 1, "answers": {}, "complete": False}
+    request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_answer(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+        item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+        stored = checkpoint.setdefault("answers", {}).get(item["id"], {})
+        if not stored.get("correct"):
+            answer = request.POST.get("answer", "")
+            valid = {option[0] for option in item["options"]}
+            if answer in valid:
+                correct = answer == item["answer"]
+                stored = {"answer": answer, "correct": correct, "attempts": stored.get("attempts", 0) + 1,
+                          "feedback": item["right"] if correct else item["wrong"]}
+                checkpoint["answers"][item["id"]] = stored
+            else:
+                stored = {**stored, "feedback": "Selecione uma alternativa válida para esta situação."}
+                checkpoint["answers"][item["id"]] = stored
+        request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_next(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+        item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+        if checkpoint.get("answers", {}).get(item["id"], {}).get("correct"):
+            if current == len(LACP_CHECKPOINT_QUESTIONS):
+                checkpoint["complete"] = True
+            else:
+                checkpoint["current"] = current + 1
+            request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_restart(request):
+    request.session["lacp_checkpoint"] = {"current": 1, "answers": {}, "complete": False}
+    request.session.modified = True
+    return _lacp_checkpoint_response(request)
 
 
 def trunk_concept(request):

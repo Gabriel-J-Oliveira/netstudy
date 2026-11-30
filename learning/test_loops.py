@@ -16,7 +16,8 @@ class NetworkLoopsLessonTests(TestCase):
         keys = [lesson.key for lesson in LESSONS]
         self.assertEqual(keys[keys.index("TRUNK") + 1], "LOOPS")
         self.assertEqual(keys[keys.index("LOOPS") + 1], "SPANNING_TREE")
-        self.assertEqual(keys[keys.index("SPANNING_TREE") + 1], "GATEWAY")
+        self.assertEqual(keys[keys.index("SPANNING_TREE") + 1], "LACP")
+        self.assertEqual(keys[keys.index("LACP") + 1], "GATEWAY")
         self.assertEqual(reverse("learning:loops_concept"), "/loops-de-rede/")
         self.assertEqual(reverse("learning:spanning_tree_concept"), "/spanning-tree/")
 
@@ -127,8 +128,8 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertNotIn("data-stp-bpdu-match-field", html)
         self.assertNotIn('<select id="st-bpdu-match-', html)
         self.assertNotIn('type="radio" name="stp-rf-', html)
-        self.assertIn("spanning-tree-concept.css?v=stp-final-6", html)
-        self.assertIn("spanning-tree-concept.js?v=stp-final-6", html)
+        self.assertIn("spanning-tree-concept.css?v=stp-final-7", html)
+        self.assertIn("spanning-tree-concept.js?v=stp-final-7", html)
         self.assertIn("Non-designated · Blocking", html)
         self.assertIn("data-rstp-play", html)
         self.assertIn("classic-stp-lesson-7", html)
@@ -208,7 +209,7 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn("SW2 Gi0/2 → SW3 → SW1", question["labels"][1])
         html = self.client.get(reverse("learning:spanning_tree_concept")).content.decode()
         self.assertIn("question.topology", (Path(settings.BASE_DIR) / "static/js/spanning-tree-concept.js").read_text(encoding="utf-8"))
-        self.assertIn('v=stp-final-6', html)
+        self.assertIn('v=stp-final-7', html)
 
     def test_rstp_mstp_and_protection_use_manual_deterministic_native_js(self):
         response = self.client.get(reverse("learning:spanning_tree_concept"))

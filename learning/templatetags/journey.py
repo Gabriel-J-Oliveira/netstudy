@@ -107,9 +107,10 @@ def journey_navigation(context):
         result.update(neighbors(lesson))
         result["lesson"] = lesson.title
         result["checkpoint_url"] = reverse("learning:" + lesson.route) + "#" + lesson.checkpoint
-        result["exercise_url"] = reverse("learning:integrated_lab") + "?" + urlencode({
-            "exercise": lesson.exercise, "difficulty": "intermediate", "mode": "bench",
-        })
+        if lesson.exercise:
+            result["exercise_url"] = reverse("learning:integrated_lab") + "?" + urlencode({
+                "exercise": lesson.exercise, "difficulty": "intermediate", "mode": "bench",
+            })
     if name == "integrated_lab" and request.GET.get("exercise"):
         result["exercise_context"] = reverse("learning:integrated_lab") + "?" + urlencode({
             key: request.GET[key] for key in ("exercise", "difficulty", "mode", "seed") if key in request.GET

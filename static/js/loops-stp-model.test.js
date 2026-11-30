@@ -74,6 +74,31 @@ test("após falha SW1–SW2, recalcula Root Port de SW2 pelo enlace SW2–SW3", 
   assert.equal(result.ports.sw2["Gi0/2"].role, "Root Port");
 });
 
+test("a topologia do checkpoint STP identifica SW2 Gi0/2 como Alternate e a ativa após falha direta", () => {
+  const checkpointSwitches = [
+    { id: "sw1", priority: 0, mac: "00:00:00:00:00:01" },
+    { id: "sw2", priority: 32768, mac: "00:00:00:00:00:02" },
+    { id: "sw3", priority: 32768, mac: "00:00:00:00:00:03" },
+  ];
+  const checkpointLinks = [
+    { id: "sw1-sw2", a: { switchId: "sw1", portId: "Gi0/1" }, b: { switchId: "sw2", portId: "Gi0/1" }, cost: 12 },
+    { id: "sw1-sw3", a: { switchId: "sw1", portId: "Gi0/2" }, b: { switchId: "sw3", portId: "Gi0/1" }, cost: 5 },
+    { id: "sw3-sw2", a: { switchId: "sw3", portId: "Gi0/2" }, b: { switchId: "sw2", portId: "Gi0/2" }, cost: 10 },
+  ];
+  const before = calculate(checkpointSwitches, checkpointLinks);
+  assert.equal(before.rootId, "sw1");
+  assert.equal(before.rootPorts.sw2, "Gi0/1");
+  assert.equal(before.ports.sw2["Gi0/2"].role, "Non-designated Port");
+  assert.equal(before.ports.sw2["Gi0/2"].state, "Blocking");
+  const after = calculate(checkpointSwitches, checkpointLinks, "sw1-sw2");
+  assert.equal(after.status, "ok");
+  assert.equal(after.ports.sw1["Gi0/1"].state, "Disabled");
+  assert.equal(after.ports.sw2["Gi0/1"].state, "Disabled");
+  assert.equal(after.rootPorts.sw2, "Gi0/2");
+  assert.equal(after.costs.sw2, 15);
+  assert.equal(after.ports.sw2["Gi0/2"].role, "Root Port");
+});
+
 test("rejeita prioridade fora do contrato e topologia acima do limite", () => {
   assert.equal(calculate([{ ...switches[0], priority: 3 }, switches[1]], links.slice(0, 1)).status, "invalid");
   assert.equal(calculate(switches, [...links, { ...links[0], id: "extra" }]).status, "invalid");

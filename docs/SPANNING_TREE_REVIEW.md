@@ -29,7 +29,15 @@ O progresso deste checkpoint usa a chave `netstudy:spanning-tree-checkpoint:v3` 
 
 Registros da chave v2 são migrados pelo índice e pelos conceitos de revisão, mas a conclusão antiga sem respostas verificáveis não é tratada como conclusão confirmada. A aula não altera o contrato global de checkpoints nem os motores de exercícios.
 
-Ao concluir após erros, os links de revisão apontam para os títulos existentes da aula: visão inicial, RSTP, MSTP ou proteções. Os estilos e scripts recebem o identificador `stp-final-4` para evitar cache de versões anteriores.
+Ao concluir após erros, os links de revisão apontam para os títulos existentes da aula: visão inicial, RSTP, MSTP ou proteções. Os estilos e scripts recebem identificador versionado para evitar cache de versões anteriores.
+
+## Correções finais do checkpoint
+
+A restauração do progresso valida cada resposta contra a questão correspondente e reposiciona o cursor na primeira situação sem resposta correta verificável. Um indicador antigo de conclusão não é suficiente para concluir o checkpoint. Quando todas as respostas são válidas, mas ainda falta confirmar a conclusão, o aluno retorna à última situação para finalizar explicitamente. Registros legados sem respostas verificáveis retornam ao início, sem perder os conceitos marcados para revisão.
+
+A situação 7 apresenta a topologia RSTP correspondente às evidências: SW1 é a raiz; o enlace direto SW1 Gi0/1 ↔ SW2 Gi0/1 está fisicamente DOWN; SW1 ↔ SW3 e SW3 ↔ SW2 continuam UP. O caminho alternativo pela Gi0/2 de SW2 aparece na própria topologia e os controles continuam acessíveis por teclado. O desenho usa a largura disponível no desktop e mantém rolagem interna em telas estreitas.
+
+Os testes do modelo verificam restauração incompleta, conclusão falsa e a topologia/enlaces da questão 7. Os recursos da página foram versionados como `stp-final-6`.
 
 ## Arquivos desta revisão
 

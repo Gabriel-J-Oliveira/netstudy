@@ -39,18 +39,21 @@
   const restore = (saved, questions) => {
     const result = { index: 0, completed: false, responses: [], missedConcepts: [], incorrectAttempts: [] };
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return result;
-    if (Number.isInteger(saved.index) && saved.index >= 0 && saved.index < questions.length) result.index = saved.index;
-    if (Array.isArray(saved.responses)) result.responses = questions.map((question, index) => sanitizeResponse(question, saved.responses[index]));
+    result.responses = questions.map((question, index) => sanitizeResponse(question, Array.isArray(saved.responses) ? saved.responses[index] : null));
     const concepts = questions.map((question) => question.concept).filter(Boolean);
     if (Array.isArray(saved.missedConcepts)) result.missedConcepts = [...new Set(saved.missedConcepts.filter((item) => concepts.includes(item)))];
-    if (Array.isArray(saved.incorrectAttempts)) result.incorrectAttempts = saved.incorrectAttempts.slice(0, questions.length).map((count) => Number.isInteger(count) && count >= 0 ? count : 0);
-    result.completed = saved.completed === true && questions.every((question, index) => matches(question, result.responses[index]));
+    result.incorrectAttempts = questions.map((_, index) => Number.isInteger(saved.incorrectAttempts?.[index]) && saved.incorrectAttempts[index] >= 0 ? saved.incorrectAttempts[index] : 0);
+    const firstPending = questions.findIndex((question, index) => !matches(question, result.responses[index]));
+    result.completed = saved.completed === true && firstPending === -1;
+    // Recompute the cursor from verified answers. A stale cursor must never skip
+    // an unanswered question or strand the learner on the final question.
+    result.index = firstPending === -1 ? Math.max(0, questions.length - 1) : firstPending;
     return result;
   };
   const migrateLegacy = (saved, questions) => {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return { ...restore(null, questions), legacyCompleted: false };
-    const index = Number.isInteger(saved.index) ? Math.min(questions.length - 1, Math.max(0, saved.index)) : 0;
-    return { ...restore({ index, completed: false, responses: [], missedConcepts: saved.missedConcepts, incorrectAttempts: [] }, questions), legacyCompleted: saved.completed === true };
+    const restored = restore({ completed: false, responses: saved.responses, missedConcepts: saved.missedConcepts, incorrectAttempts: saved.incorrectAttempts }, questions);
+    return { ...restored, legacyCompleted: saved.completed === true };
   };
   const api = Object.freeze({ matches, restore, migrateLegacy });
   if (typeof module !== "undefined" && module.exports) module.exports = api;

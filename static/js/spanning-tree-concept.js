@@ -623,7 +623,7 @@
       if (legacy && typeof legacy === "object") {
         const migrated = checkpointModel?.migrateLegacy(legacy, questions);
         saved = { index: migrated?.index ?? 0, completed: false, responses: [], missedConcepts: migrated?.missedConcepts ?? [], incorrectAttempts: [] };
-        status.textContent = migrated?.legacyCompleted ? "Progresso anterior recuperado na última situação. Confirme-a novamente neste formato." : "Progresso anterior recuperado; suas respostas serão confirmadas neste formato.";
+        status.textContent = migrated?.legacyCompleted ? "O progresso antigo foi recuperado, mas a conclusão não tinha respostas verificáveis. Retome pela primeira situação pendente." : "Progresso anterior recuperado; situações sem uma resposta verificável precisam ser refeitas.";
       }
     }
     if (saved && typeof saved === "object") {
@@ -632,7 +632,7 @@
         index = restored.index; missedConcepts = restored.missedConcepts;
         responses = restored.responses; incorrectAttempts = restored.incorrectAttempts; completed = restored.completed;
       }
-      if (!completed && saved.completed === true) status.textContent = "A conclusão salva não continha respostas verificáveis; retome pela última situação pendente.";
+      if (!completed && saved.completed === true) status.textContent = "A conclusão salva não continha respostas verificáveis; retome pela primeira situação pendente.";
     }
   } catch (_) {
     status.textContent = "O progresso salvo não pôde ser lido. Você pode continuar uma nova tentativa nesta página.";
@@ -653,14 +653,43 @@
     if (question.kind === "path-choice") {
       const figure = create("div", "st-checkpoint-path-topology");
       const svgNS = "http://www.w3.org/2000/svg", svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("viewBox", "0 0 420 220"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Topologia com duas rotas possíveis até a raiz");
-      [["M210 176 105 110 210 42","route-a"],["M210 176 315 110 210 42","route-b"]].forEach(([pathData, routeClass], position) => {
-        const route = document.createElementNS(svgNS, "g"); route.setAttribute("class", `st-checkpoint-route ${routeClass}`); route.setAttribute("role", "button"); route.setAttribute("tabindex", "0"); route.dataset.answer = question.values[position]; route.setAttribute("aria-pressed", "false"); route.setAttribute("aria-label", question.labels[position]);
-        const path = document.createElementNS(svgNS, "path"); path.setAttribute("d", pathData); route.append(path);
-        const title = document.createElementNS(svgNS, "title"); title.textContent = question.labels[position]; route.append(title);
-        const label = document.createElementNS(svgNS, "text"); label.setAttribute("x", position ? "315" : "105"); label.setAttribute("y", "137"); label.textContent = question.labels[position]; route.append(label); svg.append(route);
-      });
-      [[210,42,"RAIZ"],[105,110,"SW-B"],[315,110,"SW-C"],[210,176,"SW-A"]].forEach(([x,y,name])=>{const node=document.createElementNS(svgNS,"g");node.setAttribute("class","st-checkpoint-route-node");const circle=document.createElementNS(svgNS,"circle");circle.setAttribute("cx",x);circle.setAttribute("cy",y);circle.setAttribute("r","20");const text=document.createElementNS(svgNS,"text");text.setAttribute("x",x);text.setAttribute("y",y+4);text.textContent=name;node.append(circle,text);svg.append(node);});
+      if (question.topology) {
+        const topology = question.topology;
+        figure.classList.add("is-rstp-failure-topology");
+        svg.setAttribute("viewBox", "0 0 480 245"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Topologia RSTP: SW1 é a raiz, a ligação direta de SW2 falhou e a alternativa passa por SW3");
+        topology.links.forEach((link) => {
+          const from = topology.nodes.find((node) => node.id === link.from), to = topology.nodes.find((node) => node.id === link.to);
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("class", `st-checkpoint-physical-link ${link.state === "failed" ? "is-failed" : "is-up"}`);
+          line.setAttribute("x1", from.x); line.setAttribute("y1", from.y); line.setAttribute("x2", to.x); line.setAttribute("y2", to.y); svg.append(line);
+          const label = document.createElementNS(svgNS, "text"); label.setAttribute("class", "st-checkpoint-link-label");
+          const offset = link.id === "sw1-sw2" ? [-5, 0] : link.id === "sw1-sw3" ? [-26, -4] : [0, 16];
+          label.setAttribute("x", (from.x + to.x) / 2 + offset[0]); label.setAttribute("y", (from.y + to.y) / 2 + offset[1]);
+          const compactPorts = link.ports.replace(/^SW\d+\s+/, "").replace(/\s+SW\d+\s+/, " ");
+          label.textContent = link.visualPorts || (link.state === "failed" ? `${compactPorts} · DOWN` : link.ports); svg.append(label);
+        });
+        topology.routes.forEach((route) => {
+          const group = document.createElementNS(svgNS, "g"); group.setAttribute("class", `st-checkpoint-route ${route.state === "failed" ? "route-a is-failed" : "route-b is-available"}`);
+          group.setAttribute("role", "button"); group.setAttribute("tabindex", "0"); group.dataset.answer = route.value; group.setAttribute("aria-pressed", "false"); group.setAttribute("aria-label", route.label);
+          const path = document.createElementNS(svgNS, "path"); path.setAttribute("d", route.path); group.append(path);
+          if (route.state !== "failed" && route.visualLabel !== false) { const label = document.createElementNS(svgNS, "text"); label.setAttribute("x", route.x); label.setAttribute("y", route.y); label.textContent = route.visualLabel || route.label; group.append(label); }
+          const title = document.createElementNS(svgNS, "title"); title.textContent = route.label; group.append(title); svg.append(group);
+        });
+        topology.nodes.forEach((item) => {
+          const node = document.createElementNS(svgNS, "g"); node.setAttribute("class", `st-checkpoint-route-node ${item.id === "SW1" ? "is-root" : ""}`);
+          const rect = document.createElementNS(svgNS, "rect"); rect.setAttribute("x", item.x - 36); rect.setAttribute("y", item.y - 18); rect.setAttribute("width", "72"); rect.setAttribute("height", "36"); rect.setAttribute("rx", "9");
+          const text = document.createElementNS(svgNS, "text"); text.setAttribute("x", item.x); text.setAttribute("y", item.y + 4); text.textContent = item.label; node.append(rect, text); svg.append(node);
+        });
+      } else {
+        svg.setAttribute("viewBox", "0 0 420 220"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Topologia com duas rotas possíveis até a raiz");
+        [["M210 176 105 110 210 42","route-a"],["M210 176 315 110 210 42","route-b"]].forEach(([pathData, routeClass], position) => {
+          const route = document.createElementNS(svgNS, "g"); route.setAttribute("class", `st-checkpoint-route ${routeClass}`); route.setAttribute("role", "button"); route.setAttribute("tabindex", "0"); route.dataset.answer = question.values[position]; route.setAttribute("aria-pressed", "false"); route.setAttribute("aria-label", question.labels[position]);
+          const path = document.createElementNS(svgNS, "path"); path.setAttribute("d", pathData); route.append(path);
+          const title = document.createElementNS(svgNS, "title"); title.textContent = question.labels[position]; route.append(title);
+          const label = document.createElementNS(svgNS, "text"); label.setAttribute("x", position ? "315" : "105"); label.setAttribute("y", "137"); label.textContent = question.labels[position]; route.append(label); svg.append(route);
+        });
+        [[210,42,"RAIZ"],[105,110,"SW-B"],[315,110,"SW-C"],[210,176,"SW-A"]].forEach(([x,y,name])=>{const node=document.createElementNS(svgNS,"g");node.setAttribute("class","st-checkpoint-route-node");const circle=document.createElementNS(svgNS,"circle");circle.setAttribute("cx",x);circle.setAttribute("cy",y);circle.setAttribute("r","20");const text=document.createElementNS(svgNS,"text");text.setAttribute("x",x);text.setAttribute("y",y+4);text.textContent=name;node.append(circle,text);svg.append(node);});
+      }
       figure.append(svg); task.append(figure); return;
     }
     if (question.kind === "edge-choice") {

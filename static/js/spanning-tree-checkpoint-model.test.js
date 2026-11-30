@@ -26,15 +26,31 @@ test("respostas estruturadas são avaliadas por interação e não aceitam campo
   assert.equal(model.matches(questions[0], "distrator"), false);
 });
 
-test("a recuperação aceita apenas progresso verificado e rejeita conclusão sem respostas", () => {
+test("a recuperação volta à primeira situação sem resposta válida e rejeita conclusão falsa", () => {
   const saved = {index:11,completed:true,responses,missedConcepts:["BPDU","conceito inventado","BPDU"],incorrectAttempts:[0,2,0]};
-  assert.deepEqual(model.restore(saved, questions), {index:11,completed:true,responses,missedConcepts:["BPDU"],incorrectAttempts:[0,2,0]});
+  const verified = model.restore(saved, questions);
+  assert.equal(verified.index, 11);
+  assert.equal(verified.completed, true);
+  assert.deepEqual(verified.responses, responses);
+  assert.deepEqual(verified.missedConcepts, ["BPDU"]);
+  assert.deepEqual(verified.incorrectAttempts.slice(0,3), [0,2,0]);
+  assert.equal(verified.incorrectAttempts.length, questions.length);
   assert.equal(model.restore({index:5,completed:true,responses:[]}, questions).completed, false);
   assert.equal(model.restore({index:99,responses:[],missedConcepts:["fora"]}, questions).index, 0);
   assert.deepEqual(model.restore(null, questions).responses, []);
+
+  const interrupted = model.restore({index:11,responses:responses.slice(0,3)}, questions);
+  assert.equal(interrupted.index, 3, "a resposta válida seguinte deve prevalecer sobre um cursor obsoleto no final");
+  assert.equal(interrupted.responses[2], responses[2]);
+  const invalidPrior = [...responses]; invalidPrior[4] = {root:"Root Port"};
+  assert.equal(model.restore({index:11,responses:invalidPrior}, questions).index, 4);
+  assert.equal(model.restore({index:0,responses,completed:false}, questions).index, 11, "com tudo respondido corretamente, a última situação permite confirmar a conclusão");
+
   const legacy = model.migrateLegacy({index:12,completed:true,missedConcepts:["BPDU"]}, questions);
-  assert.equal(legacy.index, 11);
+  assert.equal(legacy.index, 0, "o índice antigo não deve saltar respostas sem comprovação");
   assert.equal(legacy.completed, false);
   assert.equal(legacy.legacyCompleted, true);
   assert.deepEqual(legacy.missedConcepts, ["BPDU"]);
+  const legacyPartial = model.migrateLegacy({index:11,responses:responses.slice(0,2),missedConcepts:["BPDU"]}, questions);
+  assert.equal(legacyPartial.index, 2);
 });

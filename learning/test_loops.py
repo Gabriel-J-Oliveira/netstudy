@@ -127,8 +127,8 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertNotIn("data-stp-bpdu-match-field", html)
         self.assertNotIn('<select id="st-bpdu-match-', html)
         self.assertNotIn('type="radio" name="stp-rf-', html)
-        self.assertIn("spanning-tree-concept.css?v=stp-final-4", html)
-        self.assertIn("spanning-tree-concept.js?v=stp-final-4", html)
+        self.assertIn("spanning-tree-concept.css?v=stp-final-6", html)
+        self.assertIn("spanning-tree-concept.js?v=stp-final-6", html)
         self.assertIn("Non-designated · Blocking", html)
         self.assertIn("data-rstp-play", html)
         self.assertIn("classic-stp-lesson-7", html)
@@ -190,6 +190,25 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertEqual([term[0] for term in TERMS[:8]], [term[0] for term in LOOP_TERMS])
         self.assertIn("rstp", [term[0] for term in SPANNING_TREE_TERMS])
         self.assertIn("mstp", [term[0] for term in SPANNING_TREE_TERMS])
+
+    def test_rstp_failure_question_has_matching_sw1_sw2_sw3_topology_and_ports(self):
+        question = SPANNING_TREE_QUESTIONS[6]
+        topology = question["topology"]
+        nodes = {node["id"]: node for node in topology["nodes"]}
+        links = {link["id"]: link for link in topology["links"]}
+        self.assertEqual(set(nodes), {"SW1", "SW2", "SW3"})
+        self.assertIn("SW1 é a Root Bridge", question["evidence"])
+        self.assertEqual(links["sw1-sw2"]["state"], "failed")
+        self.assertEqual(links["sw1-sw2"]["ports"], "SW1 Gi0/1 ↔ SW2 Gi0/1")
+        self.assertEqual(links["sw1-sw3"]["state"], "up")
+        self.assertEqual(links["sw3-sw2"]["state"], "up")
+        self.assertEqual(topology["routes"][0]["value"], "via-SW1")
+        self.assertEqual(topology["routes"][1]["value"], "via-SW3")
+        self.assertEqual(question["correctValue"], "via-SW3")
+        self.assertIn("SW2 Gi0/2 → SW3 → SW1", question["labels"][1])
+        html = self.client.get(reverse("learning:spanning_tree_concept")).content.decode()
+        self.assertIn("question.topology", (Path(settings.BASE_DIR) / "static/js/spanning-tree-concept.js").read_text(encoding="utf-8"))
+        self.assertIn('v=stp-final-6', html)
 
     def test_rstp_mstp_and_protection_use_manual_deterministic_native_js(self):
         response = self.client.get(reverse("learning:spanning_tree_concept"))

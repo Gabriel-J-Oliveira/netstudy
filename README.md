@@ -4,6 +4,8 @@ NetStudy é um aplicativo didático, em português, para estudar fundamentos de 
 
 **Este README é um mapa do código atual.** Ao assumir uma tarefa, confira também a view, o template, os partials, o CSS/JS e os testes do módulo afetado. Cada aula tem demonstrações próprias; o laboratório integrado é uma bancada independente e não compartilha o estado dessas demonstrações.
 
+**Leitura obrigatória para novos conteúdos:** antes de planejar, implementar ou homologar uma aula, leia [`docs/PLANEJAMENTO_PEDAGOGICO_GERAL.md`](docs/PLANEJAMENTO_PEDAGOGICO_GERAL.md), além desta documentação e das instruções do módulo. O documento registra a metodologia pedagógica, o processo aprovado, os componentes reutilizáveis, os critérios de homologação e o roadmap.
+
 ## Contexto para planejamento em outro chat
 
 Este arquivo foi preparado para ser compartilhado isoladamente com um assistente de planejamento. Ele descreve a base avançada da branch `feature/lista-1-l2-02`, **não** a `main` antiga. As branches abaixo formam uma linha de desenvolvimento; uma branch publicada não significa que seu trabalho já foi integrado à `main`. Confirme sempre a branch, o commit e o código atual antes de propor implementação.

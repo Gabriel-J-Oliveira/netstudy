@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from .curriculum import LESSONS
 from .loop_content import (
-    LOOP_QUESTIONS, LOOP_TERMS, QUESTIONS, SPANNING_TREE_QUESTIONS, SPANNING_TREE_TERMS, TERMS,
+    LOOP_QUESTIONS, LOOP_TERMS, QUESTIONS, SPANNING_TREE_INTERACTIONS, SPANNING_TREE_QUESTIONS, SPANNING_TREE_TERMS, TERMS,
 )
 
 
@@ -62,7 +62,7 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertContains(response, "loop-inconsistent")
         self.assertContains(response, 'id="spanning-tree-checkpoint"')
         self.assertContains(response, 'id="spanning-tree-questions"')
-        self.assertEqual(len(response.context["spanning_tree_questions"]), 18)
+        self.assertEqual(len(response.context["spanning_tree_questions"]), 12)
         self.assertIn("prefers-reduced-motion", (Path(settings.BASE_DIR) / "static/css/spanning-tree-concept.css").read_text(encoding="utf-8"))
 
     def test_classic_stp_has_progressive_concepts_before_guided_demo_and_collapsed_controls(self):
@@ -127,8 +127,8 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertNotIn("data-stp-bpdu-match-field", html)
         self.assertNotIn('<select id="st-bpdu-match-', html)
         self.assertNotIn('type="radio" name="stp-rf-', html)
-        self.assertIn("spanning-tree-concept.css?v=stp-refine-8", html)
-        self.assertIn("spanning-tree-concept.js?v=stp-refine-9", html)
+        self.assertIn("spanning-tree-concept.css?v=stp-final-4", html)
+        self.assertIn("spanning-tree-concept.js?v=stp-final-4", html)
         self.assertIn("Non-designated · Blocking", html)
         self.assertIn("data-rstp-play", html)
         self.assertIn("classic-stp-lesson-7", html)
@@ -171,12 +171,22 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertNotIn("data-stp-rapid-check", js)
 
     def test_stp_questions_move_to_distinct_checkpoint_and_keep_existing_items(self):
-        self.assertEqual(len(SPANNING_TREE_QUESTIONS), 18)
-        self.assertEqual([q["prompt"] for q in SPANNING_TREE_QUESTIONS[:10]], [q["prompt"] for q in QUESTIONS[9:]])
-        self.assertEqual({q["correct"] for q in SPANNING_TREE_QUESTIONS}, {0, 1})
+        self.assertEqual(len(SPANNING_TREE_QUESTIONS), 12)
+        self.assertEqual({q["correct"] for q in SPANNING_TREE_QUESTIONS}, {0, 1, 2})
         for question in SPANNING_TREE_QUESTIONS:
             self.assertEqual(len(question["options"]), len(question["feedback"]))
             self.assertTrue(all(question["feedback"]))
+            self.assertGreaterEqual(len(question["options"]), 3)
+            self.assertIn(question["kind"], {"edge-choice", "field-match", "switch-choice", "path-choice", "role-match", "state-match", "ordering", "vlan-match", "multi-select", "ticket-match"})
+            self.assertTrue(question.get("correctFeedback"))
+            self.assertTrue(question.get("incorrectFeedback"))
+        self.assertEqual({q["kind"] for q in SPANNING_TREE_QUESTIONS}, {"edge-choice", "field-match", "switch-choice", "path-choice", "role-match", "state-match", "ordering", "vlan-match", "multi-select", "ticket-match"})
+        self.assertIn("Non-designated (bloqueada)", SPANNING_TREE_QUESTIONS[4]["choices"])
+        self.assertEqual(SPANNING_TREE_QUESTIONS[4]["solution"]["sw2-segment"], "Non-designated (bloqueada)")
+        self.assertEqual(SPANNING_TREE_QUESTIONS[4]["solution"]["sw3-segment"], "Designated Port")
+        role_question = SPANNING_TREE_QUESTIONS[4]
+        self.assertIn("SW2 Gi0/2 Non-designated; SW3 Gi0/2 Designated", role_question["options"][role_question["correct"]])
+        self.assertEqual(len(SPANNING_TREE_INTERACTIONS), 12)
         self.assertEqual([term[0] for term in TERMS[:8]], [term[0] for term in LOOP_TERMS])
         self.assertIn("rstp", [term[0] for term in SPANNING_TREE_TERMS])
         self.assertIn("mstp", [term[0] for term in SPANNING_TREE_TERMS])
@@ -278,6 +288,26 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertIn(".rstp-rapid button:focus-visible", css)
         self.assertIn(".loop-diagram .bpdu-pulse", css)
         self.assertNotIn("protection-mini-link", css)
+
+    def test_spanning_tree_summary_map_and_checkpoint_continuity(self):
+        html = self.client.get(reverse("learning:spanning_tree_concept")).content.decode()
+        script = (Path(settings.BASE_DIR) / "static/js/spanning-tree-concept.js").read_text(encoding="utf-8")
+        self.assertIn("data-st-mindmap", html)
+        self.assertIn("data-st-map-detail", html)
+        self.assertIn("Uma rede resiliente não depende apenas", html)
+        self.assertIn("data-review-links", html)
+        self.assertIn("data-verify", html)
+        self.assertIn("data-save-status", html)
+        self.assertIn("data-restart", html)
+        self.assertIn("localStorage", script)
+        self.assertIn("netstudy:spanning-tree-checkpoint:v3", script)
+        self.assertIn("netstudy:spanning-tree-checkpoint:v2", script)
+        model = (Path(settings.BASE_DIR) / "static/js/spanning-tree-checkpoint-model.js").read_text(encoding="utf-8")
+        self.assertIn("field-match", model)
+        self.assertIn("multi-select", model)
+        self.assertIn("sanitizeResponse", model)
+        for target in ("#rstp-title", "#mstp-title", "#protection-title", "#st-overview-title"):
+            self.assertIn(target, script)
 
     def test_both_lessons_have_distinct_route_and_checkpoint_ids(self):
         loops = self.client.get(reverse("learning:loops_concept")).content.decode()

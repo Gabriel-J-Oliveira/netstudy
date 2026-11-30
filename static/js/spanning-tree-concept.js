@@ -579,41 +579,185 @@
     }));
   }
 
-  const association = root.querySelector("[data-st-association-check]");
-  association?.addEventListener("click", () => {
-    const answer = root.querySelector("#st-association").value;
-    root.querySelector("[data-st-association-feedback]").textContent = answer === "bridge" ? "Correto. O menor Bridge ID é eleito Root Bridge; custo compara caminhos até essa raiz." : answer ? "Root Path Cost compara caminhos até a raiz; a eleição compara Bridge IDs." : "Selecione uma opção.";
-  });
+  const mapDetails = {
+    stp: "STP organiza os caminhos redundantes em uma árvore lógica sem ciclos ativos.",
+    rstp: "RSTP pode acelerar a recuperação usando papéis de porta e transições compatíveis.",
+    mstp: "MSTP mapeia grupos de VLANs a instâncias com árvores próprias.",
+    edge: "Edge/PortFast reduz a espera inicial em portas voltadas a dispositivos finais.",
+    bpdu: "BPDU Guard reage quando uma BPDU inesperada chega a uma porta protegida.",
+    root: "Root Guard protege o segmento contra uma informação superior de raiz.",
+    loop: "Loop Guard impede transições indevidas quando BPDUs esperadas deixam de chegar."
+  };
+  root.querySelectorAll("[data-st-map]").forEach((button) => button.addEventListener("click", () => {
+    root.querySelectorAll("[data-st-map]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+    root.querySelector("[data-st-map-detail]").textContent = mapDetails[button.dataset.stMap];
+  }));
 
   const checkpoint = root.querySelector("[data-st-checkpoint]");
   const data = document.getElementById("spanning-tree-questions");
   if (!checkpoint || !data) return;
   const questions = JSON.parse(data.textContent);
-  let index = 0, answered = false;
-  const show = () => {
-    answered = false;
-    checkpoint.querySelector("[data-count]").textContent = `Questão ${index + 1} de ${questions.length}`;
-    checkpoint.querySelector("[data-progress]").value = index;
-    checkpoint.querySelector("[data-question]").textContent = questions[index].prompt;
-    checkpoint.querySelector("[data-feedback]").textContent = "";
-    checkpoint.querySelector("[data-next]").disabled = true;
-    checkpoint.querySelector("[data-options]").replaceChildren(...questions[index].options.map((label, optionIndex) => {
-      const button = document.createElement("button"); button.type = "button"; button.textContent = label;
-      button.addEventListener("click", () => { answered = optionIndex === questions[index].correct; checkpoint.querySelector("[data-feedback]").textContent = questions[index].feedback[optionIndex]; checkpoint.querySelector("[data-next]").disabled = !answered; });
-      return button;
-    }));
+  const storageKey = "netstudy:spanning-tree-checkpoint:v3";
+  const legacyStorageKey = "netstudy:spanning-tree-checkpoint:v2";
+  let index = 0, answered = false, completed = false;
+  let responses = [], missedConcepts = [], incorrectAttempts = [];
+  const feedback = checkpoint.querySelector("[data-feedback]");
+  const task = checkpoint.querySelector("[data-options]");
+  const verifyButton = checkpoint.querySelector("[data-verify]");
+  const nextButton = checkpoint.querySelector("[data-next]");
+  const status = checkpoint.querySelector("[data-save-status]");
+  const checkpointModel = window.NetStudySpanningTreeCheckpoint;
+  const isCorrect = (question, response) => checkpointModel?.matches(question, response) === true;
+  const saveProgress = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ index, completed, responses, missedConcepts, incorrectAttempts }));
+      status.textContent = "Progresso salvo neste navegador.";
+    } catch (_) {
+      status.textContent = "Armazenamento indisponível; o progresso segue ativo enquanto esta página permanecer aberta.";
+    }
   };
-  checkpoint.querySelector("[data-next]").addEventListener("click", () => {
-    if (!answered) return;
-    index += 1;
-    if (index < questions.length) { show(); checkpoint.querySelector("[data-options] button")?.focus(); return; }
+  try {
+    let saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (!saved) {
+      const legacy = JSON.parse(localStorage.getItem(legacyStorageKey) || "null");
+      if (legacy && typeof legacy === "object") {
+        const migrated = checkpointModel?.migrateLegacy(legacy, questions);
+        saved = { index: migrated?.index ?? 0, completed: false, responses: [], missedConcepts: migrated?.missedConcepts ?? [], incorrectAttempts: [] };
+        status.textContent = migrated?.legacyCompleted ? "Progresso anterior recuperado na última situação. Confirme-a novamente neste formato." : "Progresso anterior recuperado; suas respostas serão confirmadas neste formato.";
+      }
+    }
+    if (saved && typeof saved === "object") {
+      const restored = checkpointModel?.restore(saved, questions);
+      if (restored) {
+        index = restored.index; missedConcepts = restored.missedConcepts;
+        responses = restored.responses; incorrectAttempts = restored.incorrectAttempts; completed = restored.completed;
+      }
+      if (!completed && saved.completed === true) status.textContent = "A conclusão salva não continha respostas verificáveis; retome pela última situação pendente.";
+    }
+  } catch (_) {
+    status.textContent = "O progresso salvo não pôde ser lido. Você pode continuar uma nova tentativa nesta página.";
+  }
+  const create = (tag, className, text) => { const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined) element.textContent = text; return element; };
+  const renderSelectRows = (question) => {
+    const group = create("div", "st-match-grid");
+    question.rows.forEach((row) => {
+      const label = create("label", "st-match-row"); label.append(create("span", "", row.label));
+      const select = document.createElement("select"); select.dataset.match = row.id; select.setAttribute("aria-label", row.label);
+      const placeholder = create("option", "", "Escolha a associação"); placeholder.value = ""; select.append(placeholder);
+      question.choices.forEach((choice) => { const option = create("option", "", choice); option.value = choice; select.append(option); });
+      label.append(select); group.append(label);
+    });
+    task.append(group);
+  };
+  const renderChoice = (question) => {
+    if (question.kind === "path-choice") {
+      const figure = create("div", "st-checkpoint-path-topology");
+      const svgNS = "http://www.w3.org/2000/svg", svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 420 220"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Topologia com duas rotas possíveis até a raiz");
+      [["M210 176 105 110 210 42","route-a"],["M210 176 315 110 210 42","route-b"]].forEach(([pathData, routeClass], position) => {
+        const route = document.createElementNS(svgNS, "g"); route.setAttribute("class", `st-checkpoint-route ${routeClass}`); route.setAttribute("role", "button"); route.setAttribute("tabindex", "0"); route.dataset.answer = question.values[position]; route.setAttribute("aria-pressed", "false"); route.setAttribute("aria-label", question.labels[position]);
+        const path = document.createElementNS(svgNS, "path"); path.setAttribute("d", pathData); route.append(path);
+        const title = document.createElementNS(svgNS, "title"); title.textContent = question.labels[position]; route.append(title);
+        const label = document.createElementNS(svgNS, "text"); label.setAttribute("x", position ? "315" : "105"); label.setAttribute("y", "137"); label.textContent = question.labels[position]; route.append(label); svg.append(route);
+      });
+      [[210,42,"RAIZ"],[105,110,"SW-B"],[315,110,"SW-C"],[210,176,"SW-A"]].forEach(([x,y,name])=>{const node=document.createElementNS(svgNS,"g");node.setAttribute("class","st-checkpoint-route-node");const circle=document.createElementNS(svgNS,"circle");circle.setAttribute("cx",x);circle.setAttribute("cy",y);circle.setAttribute("r","20");const text=document.createElementNS(svgNS,"text");text.setAttribute("x",x);text.setAttribute("y",y+4);text.textContent=name;node.append(circle,text);svg.append(node);});
+      figure.append(svg); task.append(figure); return;
+    }
+    if (question.kind === "edge-choice") {
+      const figure = create("div", "st-checkpoint-triangle");
+      figure.innerHTML = '<svg viewBox="0 0 300 150" role="img" aria-label="Topologia triangular entre SW1, SW2 e SW3"><path d="M60 115 150 30 240 115Z"/><circle cx="60" cy="115" r="20"/><circle cx="150" cy="30" r="20"/><circle cx="240" cy="115" r="20"/><text x="60" y="120">SW1</text><text x="150" y="35">SW2</text><text x="240" y="120">SW3</text></svg>';
+      task.append(figure);
+    }
+    const group = create("div", "st-checkpoint-choice-grid"); group.dataset.kind = question.kind; group.setAttribute("role", "group"); group.setAttribute("aria-label", "Selecione uma resposta");
+    question.values.forEach((value, position) => {
+      const label = question.labels?.[position] || question.options?.[position] || value;
+      const button = create("button", "st-checkpoint-choice", label); button.type = "button"; button.dataset.answer = value; button.setAttribute("aria-pressed", "false"); group.append(button);
+    });
+    task.append(group);
+  };
+  const renderTask = (question) => {
+    task.replaceChildren(); task.dataset.kind = question.kind;
+    if (["edge-choice", "switch-choice", "path-choice"].includes(question.kind)) renderChoice(question);
+    else if (["field-match", "role-match", "state-match", "vlan-match", "ticket-match"].includes(question.kind)) renderSelectRows(question);
+    else if (question.kind === "multi-select") {
+      const group = create("div", "st-checkpoint-choice-grid");
+      question.values.forEach((value, position) => { const label = create("label", "st-checkpoint-check"); const input = document.createElement("input"); input.type = "checkbox"; input.value = value; input.dataset.multi = "true"; label.append(input, create("span", "", question.labels[position])); group.append(label); });
+      task.append(group);
+    } else if (question.kind === "ordering") {
+      const list = create("ol", "st-order-list");
+      question.items.forEach((item) => { const row = create("li", "st-order-item"); row.dataset.orderId = item.id; row.append(create("span", "", item.label)); const controls = create("span", "st-order-controls");
+        [[-1,"Mover para cima"],[1,"Mover para baixo"]].forEach(([direction,label]) => { const button = create("button", "st-order-move", label); button.type = "button"; button.dataset.move = String(direction); button.setAttribute("aria-label", `${label}: ${item.label}`); controls.append(button); }); row.append(controls); list.append(row); });
+      task.append(list);
+    }
+    task.querySelectorAll("[data-answer]").forEach((button) => {
+      button.addEventListener("click", () => { task.querySelectorAll("[data-answer]").forEach((option) => option.setAttribute("aria-pressed", String(option === button))); resetValidation(); });
+      if (button.getAttribute("role") === "button") button.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); } });
+    });
+    task.querySelectorAll("select,input").forEach((control) => control.addEventListener("change", resetValidation));
+    task.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("click", () => { const row = button.closest("li"), direction = Number(button.dataset.move), sibling = direction < 0 ? row.previousElementSibling : row.nextElementSibling; if (!sibling) return; if (direction < 0) row.parentNode.insertBefore(row, sibling); else row.parentNode.insertBefore(sibling, row); resetValidation(); button.focus(); }));
+  };
+  const resetValidation = () => { answered = false; responses[index] = null; feedback.textContent = ""; nextButton.disabled = true; saveProgress(); };
+  const readResponse = (question) => {
+    if (["edge-choice", "switch-choice", "path-choice"].includes(question.kind)) return task.querySelector('[data-answer][aria-pressed="true"]')?.dataset.answer || null;
+    if (["field-match", "role-match", "state-match", "vlan-match", "ticket-match"].includes(question.kind)) { const fields = [...task.querySelectorAll("select[data-match]")]; if (fields.some((field) => !field.value)) return null; return Object.fromEntries(fields.map((field) => [field.dataset.match, field.value])); }
+    if (question.kind === "multi-select") return [...task.querySelectorAll("input[data-multi]:checked")].map((input) => input.value);
+    if (question.kind === "ordering") return [...task.querySelectorAll("[data-order-id]")].map((item) => item.dataset.orderId);
+    return null;
+  };
+  const completeView = () => {
     checkpoint.querySelector("[data-count]").textContent = `Checkpoint concluído · ${questions.length} de ${questions.length}`;
     checkpoint.querySelector("[data-progress]").value = questions.length;
-    checkpoint.querySelector("[data-question]").textContent = "Compare os papéis, as instâncias e as proteções com as evidências da topologia.";
-    checkpoint.querySelector("[data-feedback]").textContent = `Você concluiu as ${questions.length} situações.`;
-    checkpoint.querySelector("[data-options]").replaceChildren(); checkpoint.querySelector("[data-next]").hidden = true;
-    checkpoint.querySelector("[data-restart]").hidden = false; checkpoint.querySelector("[data-restart]").focus();
+    checkpoint.querySelector("[data-question]").textContent = "Você concluiu as situações. Revise os conceitos que exigiram outra tentativa.";
+    checkpoint.querySelector("[data-evidence]").hidden = true; task.replaceChildren(); verifyButton.hidden = true; nextButton.hidden = true;
+    feedback.textContent = `Você concluiu as ${questions.length} situações com respostas verificadas.`;
+    const targets = {"redundância":"#st-overview-title","BPDU":"#st-overview-title","eleição":"#st-overview-title","custo":"#st-overview-title","papéis":"#st-overview-title","estados":"#st-overview-title","RSTP":"#rstp-title","Proposal/Agreement":"#rstp-title","Alternate/Backup":"#rstp-title","MSTP":"#mstp-title","instâncias MSTP":"#mstp-title","proteções":"#protection-title"};
+    const links = checkpoint.querySelector("[data-review-links]");
+    links.replaceChildren(...missedConcepts.map((concept) => { const link = create("a", "", `Revisar ${concept}`); link.href = targets[concept]; return link; }));
+    checkpoint.querySelector("[data-review]").hidden = missedConcepts.length === 0;
+    checkpoint.querySelector("[data-restart]").hidden = false;
+  };
+  const show = () => {
+    answered = false; const question = questions[index];
+    checkpoint.querySelector("[data-count]").textContent = `Situação ${index + 1} de ${questions.length} · ${incorrectAttempts[index] || 0} nova(s) tentativa(s)`;
+    checkpoint.querySelector("[data-progress]").value = index + 1;
+    checkpoint.querySelector("[data-question]").textContent = question.prompt;
+    const evidence = checkpoint.querySelector("[data-evidence]"); evidence.hidden = false; evidence.textContent = question.evidence;
+    feedback.textContent = ""; nextButton.disabled = true; nextButton.hidden = false; verifyButton.hidden = false;
+    renderTask(question);
+    const prior = responses[index];
+    if (prior !== undefined && prior !== null) {
+      if (typeof prior === "string") task.querySelector(`[data-answer="${CSS.escape(prior)}"]`)?.setAttribute("aria-pressed", "true");
+      if (prior && !Array.isArray(prior) && typeof prior === "object") Object.entries(prior).forEach(([id,value]) => { const field = task.querySelector(`[data-match="${CSS.escape(id)}"]`); if (field) field.value = value; });
+      if (Array.isArray(prior)) {
+        if (question.kind === "multi-select") task.querySelectorAll("input[data-multi]").forEach((input) => { input.checked = prior.includes(input.value); });
+        if (question.kind === "ordering") { const list = task.querySelector("ol"); prior.forEach((id) => { const item = [...list.children].find((node) => node.dataset.orderId === id); if (item) list.append(item); }); }
+      }
+      answered = isCorrect(question, prior);
+      feedback.textContent = answered ? question.correctFeedback : question.incorrectFeedback;
+      nextButton.disabled = !answered;
+    }
+    checkpoint.querySelector("[data-review]").hidden = true;
+  };
+  verifyButton.addEventListener("click", () => {
+    if (answered) return;
+    const question = questions[index], response = readResponse(question);
+    if (response === null || (Array.isArray(response) && response.length === 0)) { feedback.textContent = "Complete a associação ou seleção antes de conferir."; return; }
+    responses[index] = response; answered = isCorrect(question, response);
+    if (answered) feedback.textContent = question.correctFeedback;
+    else { incorrectAttempts[index] = (incorrectAttempts[index] || 0) + 1; if (!missedConcepts.includes(question.concept)) missedConcepts.push(question.concept); feedback.textContent = question.incorrectFeedback; }
+    nextButton.disabled = !answered; saveProgress();
   });
-  checkpoint.querySelector("[data-restart]").addEventListener("click", () => { index = 0; checkpoint.querySelector("[data-next]").hidden = false; checkpoint.querySelector("[data-restart]").hidden = true; show(); checkpoint.querySelector("[data-options] button")?.focus(); });
-  show();
+  nextButton.addEventListener("click", () => {
+    if (!answered) return;
+    index += 1;
+    if (index < questions.length) { saveProgress(); show(); task.querySelector("button,select,input")?.focus(); return; }
+    completed = questions.every((question, questionIndex) => isCorrect(question, responses[questionIndex]));
+    if (!completed) { index = questions.length - 1; feedback.textContent = "Há uma situação ainda sem resposta verificada. Retome-a antes de concluir."; saveProgress(); show(); return; }
+    saveProgress(); completeView(); checkpoint.querySelector("[data-restart]").focus();
+  });
+  checkpoint.querySelector("[data-restart]").addEventListener("click", () => {
+    index = 0; answered = false; completed = false; responses = []; missedConcepts = []; incorrectAttempts = [];
+    checkpoint.querySelector("[data-review]").hidden = true; checkpoint.querySelector("[data-restart]").hidden = true; saveProgress(); show(); task.querySelector("button,select,input")?.focus();
+  });
+  if (completed) completeView(); else show();
 })();

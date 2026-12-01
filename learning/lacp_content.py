@@ -1,19 +1,138 @@
-"""Conteúdo e contrato pequeno do checkpoint da aula de agregação de enlaces."""
+"""Conteúdo versionável do checkpoint e das interações curtas de LACP."""
 
 LACP_CHECKPOINT_QUESTIONS = [
-    {"id":"purpose", "prompt":"Dois switches ligam várias conversas entre departamentos. Qual objetivo descreve melhor uma agregação de enlaces?", "options":[("lag","Agrupar links físicos para formar um enlace lógico com mais capacidade nominal e tolerância à falha de um membro."),("routing","Escolher o melhor caminho IP até uma rede remota."),("broadcast","Transformar cada frame unicast em broadcast.")], "answer":"lag", "right":"Correto. O LAG combina membros físicos elegíveis em um enlace lógico; isso não transforma uma transferência em várias.", "wrong":"A agregação combina enlaces físicos no mesmo grupo. Ela não escolhe rotas IP nem muda a classificação dos frames."},
-    {"id":"one-flow", "prompt":"Um único backup ocupa um membro de um LAG com dois links de 1 Gb/s. Que capacidade nominal máxima é razoável atribuir a esse fluxo neste modelo?", "options":[("one","Até a capacidade do membro usado: 1 Gb/s nominal, não 2 Gb/s por somar os cabos."),("two","2 Gb/s garantidos, pois o fluxo utiliza os dois membros ao mesmo tempo."),("zero","Nenhuma; LACP impede uma transferência única.")], "answer":"one", "right":"Correto. Neste exemplo, um fluxo é mantido em um membro para preservar sua ordem. A capacidade nominal agregada do grupo não é a velocidade desse fluxo.", "wrong":"Os dois membros podem aumentar a capacidade nominal agregada para várias conversas, mas uma conversa normalmente fica em um membro."},
-    {"id":"distribution", "prompt":"Três fluxos usam dois membros. O critério didático coloca A e C no primeiro membro e B no segundo. O que essa evidência permite concluir?", "options":[("collision","A distribuição não precisa ser perfeitamente equilibrada; fluxos diferentes podem colidir no mesmo membro."),("failure","O LACP está necessariamente quebrado porque os membros têm ocupação diferente."),("all","Cada fluxo percorre ambos os membros simultaneamente.")], "answer":"collision", "right":"Correto. A distribuição depende dos campos usados e pode concentrar conversas. O exemplo é determinístico e não representa uma medição real.", "wrong":"Leia a atribuição mostrada: vários fluxos podem cair no mesmo membro. O desequilíbrio isolado não prova falha do LACP."},
-    {"id":"modes", "prompt":"Qual combinação pode iniciar uma negociação LACP, assumindo membros compatíveis?", "options":[("active-passive","Active + Passive."),("passive-passive","Passive + Passive."),("static","Dois lados Passive, porque passive sempre inicia.")], "answer":"active-passive", "right":"Correto. Active inicia e Passive pode responder. Active + Active também pode negociar; Passive + Passive não inicia a negociação.", "wrong":"Ao menos um lado precisa estar em Active para iniciar a negociação. A combinação, sozinha, não garante que os membros sejam compatíveis."},
-    {"id":"compatibility", "prompt":"Um dos dois membros tem chave local de agrupamento diferente do lado remoto e não é selecionado. Qual leitura é mais precisa?", "options":[("member","A incompatibilidade local pode impedir esse membro de entrar no grupo; isso não significa que LACP conferiu as VLANs."),("vlan","O LACP detectou que as VLANs são diferentes e corrigiu a configuração automaticamente."),("down","Qualquer incompatibilidade derruba necessariamente todos os membros.")], "answer":"member", "right":"Correto. O membro incompatível pode ficar fora do grupo. O motivo e a ação exata variam por plataforma; não atribuímos ao LACP uma verificação automática das VLANs.", "wrong":"Use a evidência local do membro e não extrapole: compatibilidade de parâmetros do grupo não é uma validação automática de VLAN."},
-    {"id":"partial-failure", "prompt":"Dois membros de 1 Gb/s estão ativos e um falha. O outro continua elegível e min-links é 1. Qual resultado o modelo prevê?", "options":[("partial","O grupo pode continuar UP com 1 Gb/s nominal por direção e redistribuir fluxos, com possível interrupção."),("same","A capacidade continua 2 Gb/s, pois o cabo restante herda a capacidade."),("down","O grupo sempre cai após a falha de qualquer membro.")], "answer":"partial", "right":"Correto. Com um membro ainda elegível e min-links igual a 1, o grupo pode permanecer UP com capacidade nominal reduzida. A transição não é garantia de ausência de perda.", "wrong":"Considere o membro que continua operacional e min-links=1: a capacidade cai, mas o enlace lógico pode continuar disponível."},
-    {"id":"total-failure", "prompt":"Todos os membros do LAG ficam indisponíveis e não há outro caminho demonstrado. O que podemos afirmar?", "options":[("total","O enlace lógico fica DOWN e a comunicação por ele é interrompida; outro caminho, se houver, pode exigir reconvergência STP."),("stp","O STP sempre mantém o LAG encaminhando mesmo sem membros físicos."),("success","O tráfego passa automaticamente para um caminho que não foi mostrado.")], "answer":"total", "right":"Correto. Sem membros ativos, o grupo fica indisponível. Uma topologia alternativa pode levar o STP a recalcular os caminhos, mas ela não deve ser presumida sem evidência.", "wrong":"Não há transporte pelo LAG sem nenhum membro ativo. Só podemos afirmar reconvergência se existir topologia alternativa e condições para isso."},
-    {"id":"stp-view","prompt":"Um LAG válido e formado conecta SW1 a SW2. Como o STP o considera nesta explicação?", "options":[("logical","Como um enlace lógico entre os switches, não como cada membro físico independente."),("independent","Como dois enlaces independentes que devem ser bloqueados um a um pelo STP."),("disabled","Como interfaces que deixam de participar do Spanning Tree.")], "answer":"logical", "right":"Correto. Uma agregação válida aparece ao STP como enlace lógico. Cabos redundantes independentes continuam sujeitos às decisões normais do STP.", "wrong":"A distinção é a agregação válida: os membros formam um enlace lógico. Cabos sem agregação não deixam de participar do STP."},
+    {
+        "id":"purpose", "visual":"two-members",
+        "prompt":"Uma equipe quer manter dois links físicos entre os switches e tratá-los como uma ligação lógica compatível. Qual resultado descreve a agregação?",
+        "options":[
+            ("routing", "O grupo escolhe o próximo salto IP para cada rede remota."),
+            ("lag", "Os membros elegíveis formam um enlace lógico; vários fluxos podem compartilhar sua capacidade nominal."),
+            ("replicate", "Cada conversa é copiada pelos dois membros ao mesmo tempo."),
+        ], "answer":"lag",
+        "right":"Isso. O LAG representa os membros como um enlace lógico. A distribuição atribui fluxos; não duplica automaticamente uma conversa.",
+        "wrong":"Procure a alternativa que fala de membros físicos reunidos em um grupo lógico. LACP não escolhe rotas IP e o LAG não replica uma conversa.",
+    },
+    {
+        "id":"one-flow", "visual":"single-flow",
+        "prompt":"Um backup corresponde a um fluxo já atribuído ao membro laranja. Os dois membros têm capacidade nominal de 1 Gb/s. O que é razoável concluir para esse fluxo neste modelo?",
+        "options":[
+            ("two", "Ele recebe 2 Gb/s nominais porque cada frame usa os dois membros."),
+            ("one", "Ele permanece em um membro; a capacidade nominal do grupo não é somada para esta conversa."),
+            ("none", "O LACP impede que um fluxo único atravesse uma agregação."),
+        ], "answer":"one",
+        "right":"Correto. A atribuição preserva o fluxo em um membro. Os 2 Gb/s são capacidade nominal agregada por direção, não a velocidade garantida dessa conversa.",
+        "wrong":"A evidência mostra um único fluxo associado ao membro laranja. Não some os membros como se os mesmos frames fossem divididos automaticamente.",
+    },
+    {
+        "id":"distribution", "visual":"flow-map",
+        "prompt":"A amostra mostra A e C no membro azul e B no laranja. O que essa distribuição permite concluir?",
+        "options":[
+            ("balanced", "O LACP precisa mover C para o laranja para equilibrar exatamente os membros."),
+            ("replicated", "Cada fluxo foi enviado pelos dois membros para garantir entrega."),
+            ("uneven", "O critério pode concentrar vários fluxos no mesmo membro; a diferença, sozinha, não prova falha."),
+        ], "answer":"uneven",
+        "right":"Isso. A distribuição depende do critério e dos fluxos. O modelo ilustra uma atribuição possível, não uma medição nem garantia de equilíbrio.",
+        "wrong":"Compare os rótulos que chegaram a cada membro. A amostra mostra uma distribuição desigual, mas não demonstra erro ou duplicação.",
+    },
+    {
+        "id":"modes", "visual":"active-passive",
+        "prompt":"SW-FIN está em Active e SW-ADM em Passive. Os membros e as demais condições são compatíveis. Qual leitura é correta?",
+        "options":[
+            ("passive", "A negociação não começa porque os dois lados precisam estar em Active."),
+            ("success", "A negociação pode começar; isso ainda não garante que todos os membros formarão o grupo."),
+            ("static", "Passive inicia a negociação e Active apenas aguarda."),
+        ], "answer":"success",
+        "right":"Correto. Active pode iniciar e Passive pode responder. A compatibilidade dos membros ainda precisa ser avaliada.",
+        "wrong":"Identifique qual lado toma a iniciativa. Active + Passive pode negociar; o modo não garante sozinho que o grupo se formará.",
+    },
+    {
+        "id":"compatibility", "visual":"member-keys",
+        "prompt":"Gi0/2 não entrou no grupo. No próprio SW-A, sua chave operacional difere da usada por Gi0/1; SW-B usa outro número, coerente nas duas portas e associado ao parceiro correto. Qual conclusão é sustentada?",
+        "options":[
+            ("peer-key", "As chaves dos dois switches deveriam ter o mesmo valor numérico; essa diferença excluiu Gi0/2."),
+            ("whole-group", "Qualquer membro incompatível derruba necessariamente o grupo inteiro."),
+            ("local-key", "A diferença dentro do grupo local pode excluir Gi0/2; os números locais dos dois sistemas não precisam ser iguais."),
+        ], "answer":"local-key",
+        "right":"Isso. A chave é significativa no contexto do sistema que a usa. O modelo compara coerência dentro de cada lado e as associações informadas com o parceiro.",
+        "wrong":"Separe os dois sistemas: números operacionais locais podem diferir. A evidência aponta para a incoerência entre as portas do mesmo SW-A.",
+    },
+    {
+        "id":"partial-failure", "visual":"one-member-down",
+        "prompt":"O grupo tinha dois membros ativos. Gi0/1 falha; Gi0/2 continua elegível e min-links é 1. Qual resultado é possível no modelo?",
+        "options":[
+            ("partial", "O grupo pode continuar UP com 1 Gb/s nominal por direção; fluxos afetados podem ser redistribuídos, com possível interrupção."),
+            ("same", "O grupo permanece com 2 Gb/s porque o membro restante herda a capacidade."),
+            ("down", "O grupo sempre fica DOWN quando qualquer membro falha."),
+        ], "answer":"partial",
+        "right":"Correto. Com min-links igual a 1, um membro restante pode manter o LAG operacional. A capacidade nominal cai e a transição pode interromper fluxos.",
+        "wrong":"Considere o membro que continua elegível e o valor de min-links. A capacidade diminui, mas o grupo não precisa cair nesta condição.",
+    },
+    {
+        "id":"total-failure", "visual":"all-members-down",
+        "prompt":"SW1 e SW2 perdem os dois membros do LAG. Não há outro caminho mostrado no diagrama. O que se pode afirmar?",
+        "options":[
+            ("recover", "A comunicação é restabelecida automaticamente por uma rota que não aparece na topologia."),
+            ("stp-only", "O STP mantém o enlace lógico encaminhando mesmo sem membro físico ativo."),
+            ("down", "O LAG fica DOWN e não transporta o tráfego. O STP poderá recalcular; um caminho alternativo determinará se a comunicação volta."),
+        ], "answer":"down",
+        "right":"Correto. Sem membros, o enlace lógico fica indisponível. O Spanning Tree poderá recalcular; a topologia precisa conter um caminho alternativo para a comunicação se restabelecer.",
+        "wrong":"Sem membro ativo, o LAG não transporta tráfego. Não invente um caminho que não aparece; STP pode recalcular, e a existência de alternativa determina a recuperação.",
+    },
+    {
+        "id":"stp-view", "visual":"stp-link-pair",
+        "prompt":"Compare as duas ligações entre SW1 e SW2. Qual delas o STP considera um enlace lógico único nesta situação?",
+        "options":[
+            ("independent", "Os dois cabos independentes, sem agregação válida."),
+            ("logical", "Os dois membros reunidos por uma agregação LAG válida."),
+            ("disabled", "Nenhuma; membros de um LAG deixam de participar do Spanning Tree."),
+        ], "answer":"logical",
+        "right":"Correto. Uma agregação válida é apresentada ao STP como um enlace lógico. Cabos independentes continuam sujeitos às decisões normais do protocolo.",
+        "wrong":"A diferença é se os cabos formam ou não um LAG válido. Só nesse caso o STP vê um enlace lógico agrupado.",
+    },
 ]
+
 LACP_RAPID_FIRE = [
-    {"id":"roles", "kind":"association", "prompt":"Toque no elemento que agrupa os membros físicos em um enlace lógico.", "options":[("lag","LAG / Port-channel"),("lacp","LACP"),("hash","Critério de distribuição")], "answer":"lag", "right":"Isso: LAG/Port-channel é o grupo lógico. LACP pode negociar e manter o grupo; a distribuição é outra função.", "wrong":"Separe as funções: LAG é o grupo, LACP negocia e a distribuição atribui fluxos aos membros."},
-    {"id":"one-flow", "kind":"prediction", "prompt":"Uma transferência já foi atribuída ao membro azul. O que a imagem deve mostrar?", "options":[("blue","A transferência continua em um único membro."),("both","A mesma transferência se divide automaticamente entre azul e laranja." )], "answer":"blue", "right":"Correto. O fluxo conserva seu membro no modelo didático; vários fluxos podem usar membros diferentes.", "wrong":"Não dividimos arbitrariamente um mesmo fluxo entre membros: a ordem dos dados precisa ser preservada."},
-    {"id":"modes", "kind":"scenario", "prompt":"Leia a configuração e escolha se há alguém para iniciar LACP.", "options":[("passive-passive","Passive + Passive · não inicia"),("active-passive","Active + Passive · pode negociar")], "answer":"active-passive", "right":"Um lado Active pode iniciar; Passive responde. Compatibilidade continua sendo necessária.", "wrong":"Passive não inicia por conta própria. Com ambos em Passive, a negociação não começa."},
-    {"id":"member-failure", "kind":"failure", "prompt":"Escolha o resultado coerente com um membro falho e outro ativo.", "options":[("partial","Capacidade nominal cai; grupo pode seguir UP."),("total","O grupo sempre cai.")], "answer":"partial", "right":"Isso. O membro remanescente pode manter o grupo UP, mas o grupo tem menos capacidade nominal e pode haver interrupção.", "wrong":"A falha de um membro não implica automaticamente a queda do grupo se outro continua elegível e min-links permite."},
-    {"id":"stp", "kind":"interpretation", "prompt":"Qual desenho representa um LAG válido para o STP?", "options":[("logical","Um enlace lógico SW1—SW2 com dois cabos membros."),("separate","Dois links independentes fora do grupo.")], "answer":"logical", "right":"Correto. O STP vê o grupo formado como um enlace lógico.", "wrong":"Se os cabos não formam uma agregação válida, são enlaces independentes sujeitos ao STP."},
+    {
+        "id":"roles", "kind":"association", "prompt":"Associe cada elemento à função que exerce no enlace.",
+        "cards":[("lag", "LAG / Port-channel"), ("lacp", "LACP"), ("distribution", "Critério de distribuição")],
+        "targets":[("group", "Agrupar membros físicos em um enlace lógico"), ("negotiate", "Negociar e manter a agregação"), ("assign", "Distribuir fluxos entre membros elegíveis")],
+        "answer_map":{"lag":"group", "lacp":"negotiate", "distribution":"assign"},
+        "pair_feedback":{
+            "lag":"LAG é o grupo lógico; não é o protocolo de negociação nem o critério que escolhe o membro de cada fluxo.",
+            "lacp":"LACP negocia e mantém o grupo; ele não distribui os fluxos de dados.",
+            "distribution":"O critério atribui fluxos aos membros elegíveis; não cria o grupo nem negocia com o parceiro.",
+        },
+        "right":"Associações corretas. LAG agrupa; LACP negocia e mantém; o critério de distribuição atribui fluxos.",
+    },
+    {
+        "id":"flow-member", "kind":"flow-member", "prompt":"Um fluxo de backup já atravessou o membro laranja. Não houve falha. Se ele continuar no mesmo LAG, qual membro o modelo mantém para esse fluxo?",
+        "options":[("member-1", "Membro azul"), ("member-2", "Membro laranja")], "answer":"member-2",
+        "right":"Correto. O fluxo permanece no membro laranja nesta atribuição. O desenho confirma o caminho selecionado.",
+        "wrong":"Siga a atribuição inicial do fluxo no diagrama; sem falha ou nova seleção, ele continua no mesmo membro.",
+    },
+    {
+        "id":"mode-prediction", "kind":"mode-prediction", "prompt":"Leia os modos dos dois switches e preveja se há quem inicie a negociação.",
+        "scenarios":[
+            {"id":"active-active", "label":"SW1 Active · SW2 Active", "mode_a":"active", "mode_b":"active"},
+            {"id":"active-passive", "label":"SW1 Active · SW2 Passive", "mode_a":"active", "mode_b":"passive"},
+            {"id":"passive-passive", "label":"SW1 Passive · SW2 Passive", "mode_a":"passive", "mode_b":"passive"},
+        ],
+        "right":"Com ao menos um lado Active, a negociação pode começar. Isso não garante que todos os membros serão selecionados.",
+        "wrong":"Active toma a iniciativa; Passive pode responder. Se os dois aguardam em Passive, não há quem inicie a negociação.",
+    },
+    {
+        "id":"failure-prediction", "kind":"failure-prediction", "prompt":"Dois membros de 1 Gb/s estão UP. SW1 perde Gi0/1; Gi0/2 permanece elegível e min-links = 1. Faça uma previsão, depois execute a falha na topologia.",
+        "options":[
+            ("up-one", "O LAG pode seguir UP com 1 Gb/s nominal por direção; os fluxos afetados podem sofrer interrupção."),
+            ("down-all", "O LAG cai sempre que um membro falha, mesmo com outro elegível e min-links = 1."),
+        ], "answer":"up-one",
+        "right":"Previsão coerente. Agora execute a falha: o modelo destacará o cabo, pausará fluxos afetados e mostrará sua redistribuição possível.",
+        "wrong":"Use a condição dada: resta um membro elegível e min-links é 1. A capacidade cai, mas o grupo pode continuar operacional.",
+    },
+    {
+        "id":"stp-view", "kind":"topology-choice", "prompt":"Qual desenho representa os membros que o STP trata como um enlace lógico único?",
+        "options":[("independent", "Enlaces físicos independentes"), ("logical", "Dois membros em uma agregação válida")], "answer":"logical",
+        "right":"Correto. A agregação válida se apresenta ao STP como um enlace lógico. Cabos não agregados continuam sendo enlaces distintos.",
+        "wrong":"Procure o desenho em que os dois membros pertencem ao mesmo grupo LAG. Cabos independentes não formam esse enlace lógico.",
+    },
 ]

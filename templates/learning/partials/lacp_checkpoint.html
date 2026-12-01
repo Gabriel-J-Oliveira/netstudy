@@ -12,6 +12,18 @@
     {% with q=lacp_checkpoint_state.question r=lacp_checkpoint_state.result %}
     <div class="lacp-checkpoint-progress" role="progressbar" aria-label="Progresso do checkpoint LACP" aria-valuemin="0" aria-valuemax="8" aria-valuenow="{{ lacp_checkpoint_state.current|add:"-1" }}"><span style="width:{% widthratio lacp_checkpoint_state.current 8 100 %}%"></span></div>
     <p class="lacp-evidence">{{ q.prompt }}</p>
+    {% if q.visual %}
+      <div class="lacp-checkpoint-visual" aria-label="Diagrama de apoio à situação">
+        {% if q.visual == "two-members" %}<strong>SW1</strong><span class="is-blue">━━━━ Membro 1</span><span class="is-orange">━━━━ Membro 2</span><strong>SW2</strong>
+        {% elif q.visual == "single-flow" %}<strong>PC-A →</strong><span class="is-orange">Fluxo único no membro 2</span><strong>→ PC-B</strong>
+        {% elif q.visual == "flow-map" %}<strong>Fluxos:</strong><span class="is-blue">A · C</span><span class="is-orange">B</span>
+        {% elif q.visual == "active-passive" %}<strong>SW-FIN · Active</strong><span>→ LACPDU →</span><strong>SW-ADM · Passive</strong>
+        {% elif q.visual == "member-keys" %}<strong>SW-A · local</strong><span>Gi0/1 key 10 · Gi0/2 key 11</span><strong>SW-B · local key 20</strong>
+        {% elif q.visual == "one-member-down" %}<strong>Antes: 2 membros · 2 Gb/s</strong><span class="is-blue">Gi0/1 falha</span><strong>Restante: Gi0/2</strong>
+        {% elif q.visual == "all-members-down" %}<strong>SW1</strong><span class="is-down">Membro 1 · DOWN</span><span class="is-down">Membro 2 · DOWN</span><strong>SW2</strong>
+        {% elif q.visual == "stp-link-pair" %}<strong>Cabos independentes</strong><span>versus</span><strong>LAG válido · enlace lógico</strong>{% endif %}
+      </div>
+    {% endif %}
     <form method="post" action="{% url 'learning:lacp_checkpoint_answer' %}" data-lacp-checkpoint-form data-lacp-answer-form>{% csrf_token %}
       <fieldset class="lacp-answer-options"><legend class="visually-hidden">Alternativas da situação {{ lacp_checkpoint_state.current }}</legend>
         {% for value,label in q.options %}<label class="lacp-answer-option {% if r.correct and r.answer == value %}is-correct{% elif r.answer == value and r.feedback %}is-selected{% endif %}"><input type="radio" name="answer" value="{{ value }}" {% if r.answer == value %}checked{% endif %} {% if r.correct %}disabled{% endif %}><span>{{ label }}</span></label>{% endfor %}

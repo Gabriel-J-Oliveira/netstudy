@@ -212,6 +212,16 @@ Checkpoint com alvo de oito situações inéditas: finalidade da agregação; ba
 
 Demonstrar e testar: um fluxo permanece em um membro; múltiplos fluxos podem distribuir-se ou colidir; active/passive funciona no cenário compatível, passive/passive não inicia; membro incompatível não é contado como elegível no modelo; falha parcial reduz capacidade e pode manter o LAG UP; falha total derruba o LAG; STP não trata membros válidos como enlaces independentes. Verificar as oito situações, progresso e responsividade. Registrar evidências antes/depois e SHA. Não aprovar apenas por testes verdes.
 
+### 9.9 — Refinamento final aplicado
+
+**Concluído na aula LACP:** a introdução agora compara visualmente Active + Active, Active + Passive e Passive + Passive antes da demonstração controlada por cliques. A explicação de compatibilidade deixa explícito que as chaves operacionais são locais a cada sistema: os valores numéricos dos peers podem diferir, enquanto os membros de cada lado precisam ser coerentes e associados ao parceiro esperado. O modelo e seus testes refletem essa regra.
+
+A falha parcial usa a mesma topologia de dois switches e dois membros coloridos. O aluno prevê antes de interromper o membro azul, observa a interrupção dos fluxos que o utilizavam e avança manualmente para uma redistribuição possível; o estado UP e a capacidade nominal caem para um membro. A falha total também fica explícita. Não há autoplay nem promessa de recuperação transparente. A explicação de STP é: “Se o enlace lógico ficar indisponível, o Spanning Tree poderá recalcular a topologia. A existência de um caminho alternativo determinará se a comunicação poderá ser restabelecida.”
+
+O Rapid Fire mantém cinco itens, agora com associação LAG/LACP/distribuição, seleção de membro em um diagrama, previsão das combinações de modo, previsão seguida de execução visual da falha e comparação de desenhos de enlaces independentes versus LAG. O checkpoint conserva seus oito IDs e progresso, inclui evidências visuais curtas e alterna deterministicamente a posição correta entre as alternativas.
+
+**Limites mantidos:** topologia determinística de dois switches e até dois membros; capacidades são nominais e ilustrativas; redistribuição após falha é uma possibilidade didática, não uma garantia de plataforma; não há comandos específicos de fabricante, MLAG/vPC, laboratório GNS3 novo ou algoritmo completo de hashing.
+
 ## 10. Continuidade
 
 Este documento é a referência durável para novos chats e implementações. Preservar os documentos específicos existentes, incluindo `docs/SPANNING_TREE_REVIEW.md`. Atualizar apenas decisões aprovadas e estado real do roadmap. Para cada novo conteúdo, definir roteiro e especificação antes de codificar. Não reabrir aulas encerradas por preferência cosmética.

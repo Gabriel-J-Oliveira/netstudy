@@ -1210,7 +1210,7 @@ def spanning_tree_concept(request):
 
 
 def _lacp_public_question(question):
-    return {key: value for key, value in question.items() if key not in {"answer", "right", "wrong"}}
+    return {key: value for key, value in question.items() if key not in {"answer", "answer_map", "right", "wrong", "pair_feedback"}}
 
 
 def _lacp_checkpoint_context(request):
@@ -1246,8 +1246,9 @@ def lacp_concept(request):
         ("active-passive", "Active / Passive", "Active inicia a negociação LACP; Passive pode responder. Passive + Passive não inicia a negociação."),
         ("min-links", "min-links", "Quantidade mínima configurada de membros elegíveis necessária para manter o grupo operacional."),
     ]
+    public_rapid_fire = [_lacp_public_question(item) for item in LACP_RAPID_FIRE]
     return render(request, "learning/lacp_concept.html", _context(
-        request, current_topic="LACP", lacp_rapid_fire=LACP_RAPID_FIRE,
+        request, current_topic="LACP", lacp_rapid_fire=public_rapid_fire,
         lacp_checkpoint_state=_lacp_checkpoint_context(request)["lacp_checkpoint_state"], terms=terms,
     ))
 
@@ -1257,10 +1258,33 @@ def lacp_rapid_fire_answer(request):
     from .lacp_content import LACP_RAPID_FIRE
     item_id = request.POST.get("item", "")
     item = next((entry for entry in LACP_RAPID_FIRE if entry["id"] == item_id), None)
-    answer = request.POST.get("answer", "")
-    if not item or answer not in {option[0] for option in item["options"]}:
-        return JsonResponse({"correct": False, "feedback": "Escolha uma opção válida para esta atividade."}, status=400)
-    correct = answer == item["answer"]
+    if not item:
+        return JsonResponse({"correct": False, "feedback": "Atividade inválida."}, status=400)
+    if item["kind"] == "association":
+        try:
+            submitted = json.loads(request.POST.get("pairs", "{}"))
+        except (TypeError, json.JSONDecodeError):
+            submitted = {}
+        if not isinstance(submitted, dict) or set(submitted) != set(item["answer_map"]):
+            return JsonResponse({"correct": False, "feedback": "Associe cada cartão antes de conferir."}, status=400)
+        wrong_ids = [key for key, value in item["answer_map"].items() if submitted.get(key) != value]
+        return JsonResponse({"correct": not wrong_ids,
+            "feedback": item["right"] if not wrong_ids else "Confira as associações destacadas e tente novamente.",
+            "wrong_ids": wrong_ids,
+            "pair_feedback": {key: item["pair_feedback"][key] for key in wrong_ids}})
+    if item["kind"] == "mode-prediction":
+        scenario = next((s for s in item["scenarios"] if s["id"] == request.POST.get("scenario")), None)
+        answer = request.POST.get("prediction", "")
+        if not scenario or answer not in {"can-start", "wait"}:
+            return JsonResponse({"correct": False, "feedback": "Escolha uma combinação e sua previsão."}, status=400)
+        expected = "can-start" if "active" in (scenario["mode_a"], scenario["mode_b"]) else "wait"
+        correct = answer == expected
+    else:
+        answer = request.POST.get("answer", "")
+        valid_options = {option[0] for option in item.get("options", [])}
+        if answer not in valid_options:
+            return JsonResponse({"correct": False, "feedback": "Escolha uma opção válida para esta atividade."}, status=400)
+        correct = answer == item["answer"]
     return JsonResponse({"correct": correct, "feedback": item["right"] if correct else item["wrong"]})
 
 

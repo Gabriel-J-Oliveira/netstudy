@@ -1,6 +1,6 @@
 {% extends "learning/base.html" %}{% load static %}
 {% block title %}LACP e Link Aggregation · NetStudy{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/lacp-concept.css' %}?v=lacp-v1-1">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/lacp-concept.css' %}?v=lacp-v1-4">{% endblock %}
 {% block content %}
 <main class="lacp-lesson" data-lacp-lesson>
   <header class="lacp-hero">
@@ -42,13 +42,20 @@
   <section class="lacp-section" id="lacp-negotiation" aria-labelledby="lacp-negotiation-title" data-lacp-negotiation>
     <p class="lacp-kicker">03 · ENTENDER COMO CONCORDAM</p><h2 id="lacp-negotiation-title">Como os switches concordam?</h2>
     <p>Não basta ligar dois cabos. Os equipamentos precisam saber quais interfaces pertencem ao mesmo grupo e se o outro lado está disposto a formar a agregação. O LACP troca mensagens de controle chamadas <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lacp-tip-lacpdu" aria-describedby="lacp-tip-lacpdu">LACPDUs</button><span id="lacp-tip-lacpdu" role="tooltip" hidden>Mensagens de controle do LACP. Elas não são dados da aplicação nem comprovam a entrega de um frame de usuário.</span></span>.</p>
+    <div class="lacp-mode-compare" aria-label="Comparação visual dos modos LACP">
+      <article><strong>Active + Active</strong><div class="lacp-mode-billets"><span>Active → LACPDU</span><span>Active → LACPDU</span></div><p>Ambos podem iniciar a negociação.</p></article>
+      <article><strong>Active + Passive</strong><div class="lacp-mode-billets"><span>Active → LACPDU</span><span>Passive ← resposta</span></div><p>Active inicia; Passive pode responder.</p></article>
+      <article><strong>Passive + Passive</strong><div class="lacp-mode-billets"><span>Passive · aguarda</span><span>Passive · aguarda</span></div><p>Nenhum lado inicia a negociação.</p></article>
+    </div>
+    <p class="lacp-callout">A chave operacional é interpretada no contexto de cada sistema. Por exemplo, SW1 pode usar a chave 10 e SW2 a chave 20; os valores dos peers podem diferir. As portas de cada lado precisam ser coerentes entre si e associadas ao parceiro esperado.</p>
     <div class="lacp-negotiation-board" data-lacp-negotiation-board>
       <div class="lacp-neg-switch"><strong>SW1 · <span data-lacp-mode-label="a">Active</span></strong><span class="lacp-neg-port">Gi0/1 <i data-lacp-member-state="member-1">Aguardando</i></span><span class="lacp-neg-port">Gi0/2 <i data-lacp-member-state="member-2">Aguardando</i></span></div>
       <div class="lacp-control-path"><span class="lacp-lacpdu" data-lacp-packet hidden>LACPDU · controle</span><span class="lacp-control-wire"></span><strong data-lacp-group-state>Sem acordo demonstrado</strong></div>
       <div class="lacp-neg-switch"><strong>SW2 · <span data-lacp-mode-label="b">Active</span></strong><span class="lacp-neg-port">Gi0/1 <i data-lacp-member-state="member-1">Aguardando</i></span><span class="lacp-neg-port">Gi0/2 <i data-lacp-member-state="member-2">Aguardando</i></span></div>
     </div>
-    <p data-lacp-neg-feedback role="status" aria-live="polite">A demonstração guiada começa com Active + Active e membros compatíveis.</p>
-    <button type="button" class="lacp-primary" data-lacp-negotiate-step>Enviar LACPDU</button>
+    <p data-lacp-neg-feedback role="status" aria-live="polite">Escolha uma combinação de modos para iniciar a demonstração manual.</p>
+    <div class="lacp-guided-mode" role="group" aria-label="Combinação de modos"><button type="button" data-lacp-guided-mode="active-active" aria-pressed="true">Active + Active</button><button type="button" data-lacp-guided-mode="active-passive" aria-pressed="false">Active + Passive</button><button type="button" data-lacp-guided-mode="passive-passive" aria-pressed="false">Passive + Passive</button></div>
+    <button type="button" class="lacp-primary" data-lacp-negotiate-step>Enviar primeira LACPDU</button>
     <details class="lacp-advanced"><summary>Experimente você mesmo · modos e compatibilidade</summary>
       <p>Active inicia a negociação; Passive pode responder. As combinações não garantem formação sem membros compatíveis.</p>
       <div class="lacp-mode-controls"><label>SW1<select data-lacp-mode="a"><option value="active">Active</option><option value="passive">Passive</option></select></label><label>SW2<select data-lacp-mode="b"><option value="active">Active</option><option value="passive">Passive</option></select></label></div>
@@ -61,22 +68,28 @@
 
   <section class="lacp-section" id="lacp-failure" aria-labelledby="lacp-failure-title" data-lacp-failure>
     <p class="lacp-kicker">04 · EXPERIMENTAR UMA FALHA</p><h2 id="lacp-failure-title">O que acontece quando um cabo falha?</h2>
-    <p>Preveja o resultado e desligue um membro. Depois, compare com a falha dos dois membros e restaure o grupo.</p>
-    <div class="lacp-failure-controls"><button type="button" data-lacp-fail="member-1">Falhar membro azul</button><button type="button" data-lacp-fail="member-2">Falhar membro laranja</button><button type="button" data-lacp-fail="all">Falhar todos</button><button type="button" data-lacp-restore>Restaurar topologia</button></div>
+    <p>Três fluxos já estão distribuídos entre os dois membros. Primeiro preveja o que acontece quando o cabo azul falha; depois aplique a falha e avance manualmente para observar a redistribuição possível.</p>
+    <div class="lacp-failure-controls"><button type="button" data-lacp-failure-predict="continues" aria-pressed="false">O LAG pode seguir UP com capacidade menor</button><button type="button" data-lacp-failure-predict="drops" aria-pressed="false">Qualquer falha derruba o LAG</button><button type="button" data-lacp-failure-reveal class="lacp-primary">Aplicar falha prevista</button><button type="button" data-lacp-failure-rebalance hidden>Avançar: redistribuir fluxos</button><button type="button" data-lacp-fail="all" hidden>Falhar o segundo membro</button><button type="button" data-lacp-restore>Restaurar topologia</button></div>
     <div class="lacp-failure-board" data-lacp-failure-board aria-live="polite">
+      <div class="lacp-failure-topology"><strong class="lacp-failure-switch">SW1</strong><div class="lacp-failure-cables"><div data-failure-cable="member-1"><span>Gi0/1 ↔ Gi0/1 · azul</span><i></i><b data-failure-flow="A">Fluxo A</b><b data-failure-flow="C">Fluxo C</b></div><div data-failure-cable="member-2"><span>Gi0/2 ↔ Gi0/2 · laranja</span><i></i><b data-failure-flow="B">Fluxo B</b></div></div><strong class="lacp-failure-switch">SW2</strong></div>
       <div class="lacp-failure-members"><span data-lacp-failure-member="member-1">Membro 1 · UP</span><span data-lacp-failure-member="member-2">Membro 2 · UP</span></div>
       <strong>Grupo lógico: UP · 2 Gb/s nominal por direção</strong>
       <div class="lacp-failure-flows" data-lacp-failure-flows>Fluxos distribuídos entre membros elegíveis.</div>
       <p data-lacp-failure-feedback>O STP vê o LAG válido como um enlace lógico.</p>
     </div>
-    <p class="lacp-model-note">Com um membro ativo e <code>min-links = 1</code>, o grupo pode continuar UP com capacidade reduzida; uma transição pode causar perda ou interrupção. Sem membros, o grupo cai. Só há reconvergência STP se existir outro caminho na topologia.</p>
+    <p class="lacp-model-note">Com um membro ativo e <code>min-links = 1</code>, o grupo pode continuar UP com capacidade reduzida; uma transição pode interromper fluxos. Sem membros, o enlace lógico fica indisponível. Se o enlace lógico ficar indisponível, o Spanning Tree poderá recalcular a topologia. A existência de um caminho alternativo determinará se a comunicação poderá ser restabelecida.</p>
     <details class="lacp-optional"><summary>Detalhe opcional · min-links e cabos independentes</summary><p><code>min-links</code> define o mínimo de membros elegíveis para manter o grupo. Cabos redundantes que não formam uma agregação válida continuam sendo links independentes e sujeitos às decisões normais do STP.</p></details>
   </section>
 
   <section class="lacp-section" id="lacp-rapid-fire" aria-labelledby="lacp-rapid-title" data-lacp-rapid>
     <p class="lacp-kicker">05 · CONSOLIDAR</p><h2 id="lacp-rapid-title">Rapid Fire · observe e escolha</h2>
     <div class="lacp-rapid-list">
-      {% for item in lacp_rapid_fire %}<article class="lacp-rapid-item" data-lacp-rapid-item="{{ item.id }}"><h3>{{ forloop.counter }} · {{ item.prompt }}</h3><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><div role="group" aria-label="Alternativas da atividade {{ forloop.counter }}">{% for value,label in item.options %}<button type="submit" name="answer" value="{{ value }}">{{ label }}</button>{% endfor %}</div></form><p class="lacp-feedback" data-lacp-rapid-feedback role="status" aria-live="polite">{{ item.kind|capfirst }} · selecione uma opção para conferir.</p></article>{% endfor %}
+      {% for item in lacp_rapid_fire %}<article class="lacp-rapid-item" data-lacp-rapid-item="{{ item.id }}"><h3>{{ forloop.counter }} · {{ item.prompt }}{% if item.kind == 'association' %}</h3><div class="lacp-association-board"><div class="lacp-association-cards" role="group" aria-label="Cartões para associar">{% for id,label in item.cards %}<button type="button" data-association-card="{{ id }}">{{ label }}</button>{% endfor %}</div><div class="lacp-association-targets">{% for id,label in item.targets %}<button type="button" data-association-target="{{ id }}" aria-pressed="false">{{ label }}<span data-association-value>Selecione um cartão</span></button>{% endfor %}</div></div><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><input type="hidden" name="pairs" value="{}"><button type="submit" class="lacp-primary">Conferir associações</button></form>
+      {% elif item.kind == 'mode-prediction' %}</h3><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><label>Combinação observada<select name="scenario">{% for scenario in item.scenarios %}<option value="{{ scenario.id }}">{{ scenario.label }}</option>{% endfor %}</select></label><div role="group" aria-label="Previsão da negociação"><button type="submit" name="prediction" value="can-start">Pode iniciar</button><button type="submit" name="prediction" value="wait">Fica aguardando</button></div></form>
+      {% elif item.kind == 'failure-prediction' %}</h3><div class="lacp-mini-topology" aria-label="SW1 conectado a SW2 por dois membros; o membro azul pode falhar"><b>SW1</b><span class="is-blue">━━━━ Fluxo A/C</span><span class="is-orange">━━━━ Fluxo B</span><b>SW2</b></div><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><div role="group" aria-label="Preveja a falha parcial">{% for value,label in item.options %}<button type="submit" name="answer" value="{{ value }}">{{ label }}</button>{% endfor %}</div></form>
+      {% elif item.kind == 'flow-member' %}</h3><div class="lacp-mini-topology" aria-label="Diagrama de dois switches com fluxo de backup no membro laranja"><b>SW1</b><span class="is-blue">━━━━ Membro azul</span><span class="is-orange"><strong>Fluxo de backup</strong> ━━━━ Membro laranja</span><b>SW2</b></div><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><div role="group" aria-label="Selecione o membro mostrado para o fluxo">{{ forloop.counter }} · {% for value,label in item.options %}<button type="submit" name="answer" value="{{ value }}">{{ label }}</button>{% endfor %}</div></form>
+      {% elif item.kind == 'topology-choice' %}</h3><form method="post" action="{% url 'learning:lacp_rapid_fire_answer' %}" data-lacp-rapid-form>{% csrf_token %}<input type="hidden" name="item" value="{{ item.id }}"><div class="lacp-topology-options" role="group" aria-label="Escolha entre dois desenhos de enlaces">{% for value,label in item.options %}<button type="submit" name="answer" value="{{ value }}"><span class="lacp-mini-diagram"><b>SW1</b><i class="{% if value == 'logical' %}is-grouped{% endif %}"></i><i class="{% if value == 'logical' %}is-grouped{% endif %}"></i><b>SW2</b></span>{{ label }}</button>{% endfor %}</div></form>
+      {% endif %}{% if item.kind == 'failure-prediction' %}<button type="button" data-lacp-rapid-failure-run hidden>Executar falha e comparar</button>{% endif %}<p class="lacp-feedback" data-lacp-rapid-feedback role="status" aria-live="polite">{{ item.kind|capfirst }} · interaja para conferir.</p></article>{% endfor %}
     </div>
   </section>
 
@@ -90,4 +103,4 @@
   <p class="lacp-next-note">Com enlaces lógicos de Camada 2 organizados, continue para <a href="{% url 'learning:gateway_concept' %}">Default Gateway</a>.</p>
 </main>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/lacp-model.js' %}?v=lacp-v1-1"></script><script src="{% static 'js/lacp-concept.js' %}?v=lacp-v1-1"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/lacp-model.js' %}?v=lacp-v1-4"></script><script src="{% static 'js/lacp-concept.js' %}?v=lacp-v1-4"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}

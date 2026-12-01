@@ -1,3 +1,5 @@
+import json
+
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -22,7 +24,11 @@ class LacpLessonTests(TestCase):
         self.assertContains(response, "Como os switches concordam?")
         self.assertContains(response, "O que acontece quando um cabo falha?")
         self.assertContains(response, "Rapid Fire")
-        self.assertContains(response, "lacp-model.js?v=lacp-v1-1")
+        self.assertContains(response, "lacp-model.js?v=lacp-v1-4")
+        self.assertContains(response, "Passive + Passive")
+        self.assertContains(response, "SW1 pode usar a chave 10 e SW2 a chave 20")
+        self.assertContains(response, "data-lacp-failure-predict")
+        self.assertContains(response, "data-association-card")
         self.assertContains(response, 'id="lacp-checkpoint"')
         self.assertContains(response, reverse("learning:gateway_concept"))
         self.assertEqual(len(LACP_RAPID_FIRE), 5)
@@ -47,16 +53,40 @@ class LacpLessonTests(TestCase):
         page = self.client.get(reverse("learning:lacp_concept"))
         html = page.content.decode()
         self.assertNotIn('"answer":"lag"', html)
-        item = LACP_RAPID_FIRE[0]
-        wrong_key = next(option[0] for option in item["options"] if option[0] != item["answer"])
-        wrong = self.client.post(reverse("learning:lacp_rapid_fire_answer"), {"item":item["id"],"answer":wrong_key})
-        self.assertFalse(wrong.json()["correct"])
-        self.assertEqual(wrong.json()["feedback"], item["wrong"])
-        right = self.client.post(reverse("learning:lacp_rapid_fire_answer"), {"item":item["id"],"answer":item["answer"]})
-        self.assertTrue(right.json()["correct"])
-        self.assertEqual(right.json()["feedback"], item["right"])
-        invalid = self.client.post(reverse("learning:lacp_rapid_fire_answer"), {"item":item["id"],"answer":"invalid"})
+        self.assertNotIn('"answer_map"', html)
+        for item in LACP_RAPID_FIRE:
+            with self.subTest(item=item["id"]):
+                url = reverse("learning:lacp_rapid_fire_answer")
+                if item["kind"] == "association":
+                    wrong_payload = {"item":item["id"],"pairs":'{"lag":"negotiate","lacp":"group","distribution":"assign"}'}
+                    right_payload = {"item":item["id"],"pairs":json.dumps(item["answer_map"])}
+                elif item["kind"] == "mode-prediction":
+                    wrong_payload = {"item":item["id"],"scenario":"passive-passive","prediction":"can-start"}
+                    right_payload = {"item":item["id"],"scenario":"active-passive","prediction":"can-start"}
+                else:
+                    wrong_key = next(option[0] for option in item["options"] if option[0] != item["answer"])
+                    wrong_payload = {"item":item["id"],"answer":wrong_key}
+                    right_payload = {"item":item["id"],"answer":item["answer"]}
+                wrong = self.client.post(url, wrong_payload)
+                self.assertFalse(wrong.json()["correct"])
+                right = self.client.post(url, right_payload)
+                self.assertTrue(right.json()["correct"])
+                self.assertEqual(right.json()["feedback"], item["right"])
+        invalid = self.client.post(reverse("learning:lacp_rapid_fire_answer"), {"item":"flow-member","answer":"invalid"})
         self.assertEqual(invalid.status_code, 400)
+
+    def test_checkpoint_answer_positions_vary_and_each_prompt_has_visual_evidence(self):
+        indexes = []
+        for question in LACP_CHECKPOINT_QUESTIONS:
+            indexes.append([value for value, _ in question["options"]].index(question["answer"]))
+            self.assertIn("visual", question)
+            self.assertTrue(question["visual"])
+        self.assertGreater(len(set(indexes)), 1)
+
+    def test_lesson_explains_peer_keys_may_differ_while_local_member_keys_must_align(self):
+        response = self.client.get(reverse("learning:lacp_concept"))
+        self.assertContains(response, "SW1 pode usar a chave 10 e SW2 a chave 20")
+        self.assertContains(response, "Gi0/2")
 
     def test_checkpoint_wrong_answer_feedback_retry_progress_and_completion_are_session_persisted(self):
         self.ajax_post("start")

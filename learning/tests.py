@@ -2892,7 +2892,7 @@ class NetworkServicesConceptTests(TestCase):
                 if next_topic:
                     self.assertContains(response, reverse(f"learning:{next_topic}"))
                 else:
-                    self.assertContains(response, "Próxima aula · 21 · DNS")
+                    self.assertContains(response, "Próxima aula · 22 · DNS")
                 self.assertContains(self.client.get(reverse("learning:home")), reverse(f"learning:{kind}_concept"))
         self.assertContains(self.client.get(reverse("learning:ports_concept")), reverse("learning:dns_concept"))
         css = (settings.BASE_DIR / "static" / "css" / "network-concept.css").read_text(encoding="utf-8")

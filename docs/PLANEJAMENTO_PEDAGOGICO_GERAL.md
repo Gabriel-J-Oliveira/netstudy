@@ -138,7 +138,7 @@ Cobrir ambos com testes, sem reabrir a revisão pedagógica ou visual de STP. Pr
 4. Switch Layer 3 e SVI.
 5. NAT e PAT.
 
-Não implementar todos de uma vez. A trilha tem 20 aulas no marco indicado. A posição proposta de LACP é após Spanning Tree e antes de Default Gateway, pela continuidade de Camada 2; conferir navegação, numeração e referências sem renomear IDs persistidos. Não criar links mortos para conteúdos futuros. Posição e roteiro da seção 9 são propostas para adoção nesta primeira aplicação do método.
+Não implementar todos de uma vez. A trilha tinha 20 aulas antes de LACP e LLDP/CDP. LACP foi implementada após Spanning Tree; LLDP/CDP foi inserida logo depois de LACP e antes de Default Gateway, pela continuidade de Camada 2. Conferir navegação, numeração e referências sem renomear IDs persistidos. Não criar links mortos para conteúdos futuros. A seção 9 registra a implementação de LACP.
 
 ## 9. Primeira aplicação do método: LACP e Link Aggregation
 
@@ -222,6 +222,14 @@ O Rapid Fire mantém cinco itens, agora com associação LAG/LACP/distribuição
 
 **Limites mantidos:** topologia determinística de dois switches e até dois membros; capacidades são nominais e ilustrativas; redistribuição após falha é uma possibilidade didática, não uma garantia de plataforma; não há comandos específicos de fabricante, MLAG/vPC, laboratório GNS3 novo ou algoritmo completo de hashing.
 
-## 10. Continuidade
+## 10. Nova aula: LLDP e CDP — Descoberta de vizinhos
+
+**Estado: implementada na trilha após LACP e antes de Default Gateway.** A experiência apresenta descoberta local por anúncios, campos LLDPDU/TLV, renovação e expiração por TTL, compatibilidade de protocolo, transmissão e recepção independentes e reconstrução de topologia a partir de várias tabelas locais. Inclui uma demonstração determinística com cinco dispositivos e quatro enlaces, cinco interações Rapid Fire e checkpoint de oito situações com progresso em sessão.
+
+O modelo está em `static/js/lldp-model.js`; a página e as interações estão em `templates/learning/lldp_cdp_concept.html`, `static/js/lldp-concept.js` e `static/css/lldp-concept.css`; conteúdo e avaliações ficam em `learning/lldp_content.py` e nas views LLDP/CDP. A topologia é ilustrativa: apenas vizinhos diretamente conectados são descobertos, não há consulta a equipamentos reais e não se implementa o wire format completo dos protocolos. A demonstração de TTL usa avanço manual de tempo; não há temporizadores de parede nem autoplay.
+
+**Aceite aplicado:** não assumir que ausência de uma entrada prova ausência física; distinguir interface local de porta remota; demonstrar que receber não exige transmitir; distinguir LLDP aberto de CDP proprietário e não traduzido; mostrar expiração sem derrubar o enlace; não inferir inventário global de uma tabela local.
+
+## 11. Continuidade
 
 Este documento é a referência durável para novos chats e implementações. Preservar os documentos específicos existentes, incluindo `docs/SPANNING_TREE_REVIEW.md`. Atualizar apenas decisões aprovadas e estado real do roadmap. Para cada novo conteúdo, definir roteiro e especificação antes de codificar. Não reabrir aulas encerradas por preferência cosmética.

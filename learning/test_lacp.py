@@ -15,8 +15,8 @@ class LacpLessonTests(TestCase):
     def test_lacp_follows_spanning_tree_and_precedes_gateway_without_renaming_existing_lessons(self):
         keys = [lesson.key for lesson in LESSONS]
         self.assertEqual(keys[keys.index("SPANNING_TREE") + 1], "LACP")
-        self.assertEqual(keys[keys.index("LACP") + 1], "GATEWAY")
-        self.assertEqual(len(LESSONS), 21)
+        self.assertEqual(keys[keys.index("LACP") + 1], "LLDP_CDP")
+        self.assertEqual(len(LESSONS), 22)
         response = self.client.get(reverse("learning:lacp_concept"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Um cabo virou gargalo")
@@ -30,7 +30,7 @@ class LacpLessonTests(TestCase):
         self.assertContains(response, "data-lacp-failure-predict")
         self.assertContains(response, "data-association-card")
         self.assertContains(response, 'id="lacp-checkpoint"')
-        self.assertContains(response, reverse("learning:gateway_concept"))
+        self.assertContains(response, reverse("learning:lldp_cdp_concept"))
         self.assertEqual(len(LACP_RAPID_FIRE), 5)
         self.assertEqual(len(LACP_CHECKPOINT_QUESTIONS), 8)
 

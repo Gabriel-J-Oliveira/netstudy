@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from . import encapsulation_content, osi_content
 from .lacp_content import LACP_CHECKPOINT_QUESTIONS, LACP_RAPID_FIRE
+from .lldp_content import CHECKPOINT_QUESTIONS as LLDP_CHECKPOINT_QUESTIONS, LLDP_TERMS, RAPID_FIRE as LLDP_RAPID_FIRE
 from .content import RAPID_FIRE
 from .exercises import ACTIVITIES, ACTIVITY_MAP, CAPABILITIES, MISCONCEPTION_LABELS, STAGES
 from .mac_exercises import (
@@ -1337,6 +1338,138 @@ def lacp_checkpoint_restart(request):
     request.session["lacp_checkpoint"] = {"current": 1, "answers": {}, "complete": False}
     request.session.modified = True
     return _lacp_checkpoint_response(request)
+
+
+def _lldp_public_question(question):
+    return {key:value for key,value in question.items() if key not in {"answer","answer_map","right","wrong","pair_feedback"}}
+
+
+def _lldp_public_rapid(item):
+    public = _lldp_public_question(item)
+    if "scenarios" in public:
+        public["scenarios"] = [{"id":scenario["id"],"label":scenario["label"]} for scenario in public["scenarios"]]
+    return public
+
+
+def _lldp_checkpoint_context(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if not checkpoint:
+        return {"lldp_checkpoint_state":{"started":False}}
+    current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+    item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+    result = checkpoint.get("answers",{}).get(item["id"],{})
+    return {"lldp_checkpoint_state":{"started":True,"current":current,"total":len(LLDP_CHECKPOINT_QUESTIONS),
+        "complete":checkpoint.get("complete") is True,"question":_lldp_public_question(item),"result":result}}
+
+
+def _lldp_checkpoint_response(request):
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        context = _lldp_checkpoint_context(request)
+        state = context["lldp_checkpoint_state"]
+        return JsonResponse({"html":render_to_string("learning/partials/lldp_checkpoint.html",context,request=request),
+            "complete":state.get("complete",False),"correct":state.get("result",{}).get("correct",False)})
+    return redirect(f"{reverse('learning:lldp_cdp_concept')}#lldp-cdp-checkpoint")
+
+
+def lldp_cdp_concept(request):
+    public_rapid = [_lldp_public_rapid(item) for item in LLDP_RAPID_FIRE]
+    return render(request,"learning/lldp_cdp_concept.html",_context(request,current_topic="LLDP_CDP",
+        lldp_rapid_fire=public_rapid,lldp_checkpoint_state=_lldp_checkpoint_context(request)["lldp_checkpoint_state"],terms=LLDP_TERMS))
+
+
+@require_POST
+def lldp_rapid_fire_answer(request):
+    item_id = request.POST.get("item","")
+    item = next((entry for entry in LLDP_RAPID_FIRE if entry["id"] == item_id),None)
+    if not item:
+        return JsonResponse({"correct":False,"feedback":"Atividade inválida."},status=400)
+    if item["kind"] == "association":
+        try: submitted = json.loads(request.POST.get("pairs","{}"))
+        except (TypeError,json.JSONDecodeError): submitted = {}
+        if not isinstance(submitted,dict) or set(submitted) != set(item["answer_map"]):
+            return JsonResponse({"correct":False,"feedback":"Associe os três campos antes de conferir."},status=400)
+        allowed_targets = {target for target, _label in item["targets"]}
+        if any(value not in allowed_targets for value in submitted.values()):
+            return JsonResponse({"correct":False,"feedback":"Use apenas as funções apresentadas para associar os campos."},status=400)
+        wrong_ids = [key for key,value in item["answer_map"].items() if submitted.get(key) != value]
+        return JsonResponse({"correct":not wrong_ids,"feedback":item["right"] if not wrong_ids else "Revise cada associação indicada e tente outra vez.",
+            "wrong_ids":wrong_ids,"pair_feedback":{key:item["pair_feedback"][key] for key in wrong_ids}})
+    if item["kind"] == "port-mapping":
+        values = {key:request.POST.get(key,"") for key in ("local_device","local_port","remote_device","remote_port")}
+        valid = values["local_device"] in {"admin","core"} and values["remote_device"] in {"admin","core"} and values["local_device"] != values["remote_device"]
+        if not valid or values["local_port"] not in {"Gi0/1","Gi0/24"} or values["remote_port"] not in {"Gi0/1","Gi0/24"}:
+            return JsonResponse({"correct":False,"feedback":"Selecione interfaces existentes nas duas pontas."},status=400)
+        correct = all(values[key] == item[key] for key in values)
+    elif item["kind"] == "compatibility":
+        scenario = next((value for value in item["scenarios"] if value["id"] == request.POST.get("scenario")),None)
+        prediction = request.POST.get("prediction","")
+        if not scenario or prediction not in {"discover","no-discovery"}:
+            return JsonResponse({"correct":False,"feedback":"Escolha o cenário e faça uma previsão válida."},status=400)
+        correct = (prediction == "discover") == scenario["expected"]
+        return JsonResponse({"correct":correct,"feedback":item["right"] if correct else item["wrong"],"revealed":scenario["expected"],"scenario":scenario["id"]})
+    elif item["kind"] == "expiry-timeline":
+        answer = request.POST.get("time","")
+        if answer not in {point[0] for point in item["points"]}:
+            return JsonResponse({"correct":False,"feedback":"Marque um ponto da linha do tempo."},status=400)
+        correct = answer == item["answer"]
+    elif item["kind"] == "topology-choice":
+        answer = request.POST.get("connection","")
+        if answer not in {option[0] for option in item["options"]}:
+            return JsonResponse({"correct":False,"feedback":"Selecione um enlace do desenho."},status=400)
+        correct = answer == item["answer"]
+    else:
+        return JsonResponse({"correct":False,"feedback":"Tipo de atividade não suportado."},status=400)
+    if item["kind"] == "port-mapping":
+        feedback = item["right"] if correct else item["wrong"]
+        return JsonResponse({"correct":correct,"feedback":feedback,"selected":values})
+    return JsonResponse({"correct":correct,"feedback":item["right"] if correct else item["wrong"]})
+
+
+@require_POST
+def lldp_checkpoint_start(request):
+    request.session["lldp_cdp_checkpoint"] = {"current":1,"answers":{},"complete":False}
+    request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_answer(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+        item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+        stored = checkpoint.setdefault("answers",{}).get(item["id"],{})
+        if not stored.get("correct"):
+            answer = request.POST.get("answer","")
+            valid = {option[0] for option in item["options"]}
+            if answer in valid:
+                correct = answer == item["answer"]
+                checkpoint["answers"][item["id"]] = {"answer":answer,"correct":correct,"attempts":stored.get("attempts",0)+1,
+                    "feedback":item["right"] if correct else item["wrong"]}
+            else:
+                checkpoint["answers"][item["id"]] = {**stored,"feedback":"Selecione uma alternativa válida para esta situação."}
+        request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_next(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+        item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+        if checkpoint.get("answers",{}).get(item["id"],{}).get("correct"):
+            if current == len(LLDP_CHECKPOINT_QUESTIONS): checkpoint["complete"] = True
+            else: checkpoint["current"] = current + 1
+            request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_restart(request):
+    request.session["lldp_cdp_checkpoint"] = {"current":1,"answers":{},"complete":False}
+    request.session.modified = True
+    return _lldp_checkpoint_response(request)
 
 
 def trunk_concept(request):

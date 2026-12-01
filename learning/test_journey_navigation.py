@@ -10,11 +10,11 @@ from .curriculum import LESSONS
 
 
 class JourneyNavigationTests(TestCase):
-    def test_home_and_learning_catalog_link_all_twenty_lessons(self):
+    def test_home_and_learning_catalog_link_all_twenty_two_lessons(self):
         self.assertEqual(
             [lesson.key for lesson in LESSONS],
             ["OSI", "ENCAPSULATION", "MAC", "FRAME", "SWITCH", "DELIVERY", "IPV4", "ARP", "VLAN", "TRUNK",
-             "LOOPS", "SPANNING_TREE", "LACP", "GATEWAY", "ROUTES", "INTERVLAN", "ICMP", "TRANSPORT", "PORTS", "DHCP", "DNS"],
+             "LOOPS", "SPANNING_TREE", "LACP", "LLDP_CDP", "GATEWAY", "ROUTES", "INTERVLAN", "ICMP", "TRANSPORT", "PORTS", "DHCP", "DNS"],
         )
         prior = set()
         for lesson in LESSONS:

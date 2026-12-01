@@ -17,7 +17,7 @@ class NetworkLoopsLessonTests(TestCase):
         self.assertEqual(keys[keys.index("TRUNK") + 1], "LOOPS")
         self.assertEqual(keys[keys.index("LOOPS") + 1], "SPANNING_TREE")
         self.assertEqual(keys[keys.index("SPANNING_TREE") + 1], "LACP")
-        self.assertEqual(keys[keys.index("LACP") + 1], "GATEWAY")
+        self.assertEqual(keys[keys.index("LACP") + 1], "LLDP_CDP")
         self.assertEqual(reverse("learning:loops_concept"), "/loops-de-rede/")
         self.assertEqual(reverse("learning:spanning_tree_concept"), "/spanning-tree/")
 

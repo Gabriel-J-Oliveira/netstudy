@@ -1,0 +1,115 @@
+{% extends "learning/base.html" %}{% load static %}
+{% block title %}LLDP e CDP · Quem está do outro lado do cabo? · NetStudy{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/context-glossary.css' %}"><link rel="stylesheet" href="{% static 'css/lldp-concept.css' %}?v=lldp-v1-3">{% endblock %}
+{% block content %}
+<main class="lldp-lesson" data-lldp-lesson>
+  <header class="lldp-hero">
+    <p class="lldp-kicker">CAMADA 2 · DESCOBERTA LOCAL</p>
+    <h1>LLDP e CDP — Quem está do outro lado do cabo?</h1>
+    <p>Em uma empresa com switches, access points e telefones IP, um mapa pode estar desatualizado. Em vez de seguir cada cabo, os equipamentos compatíveis podem se apresentar aos vizinhos.</p>
+    <div class="lldp-keywords" aria-label="Palavras-chave"><span>LLDP</span><span>CDP</span><span>vizinhos</span><span>TTL</span></div>
+    <div class="lldp-glossary" aria-label="Glossário contextual">{% for term in terms %}<span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lldp-tip-{{ term.0 }}" aria-describedby="lldp-tip-{{ term.0 }}">{{ term.1 }}</button><span id="lldp-tip-{{ term.0 }}" role="tooltip" hidden>{{ term.2 }}</span></span>{% endfor %}</div>
+  </header>
+
+  <section class="lldp-section" id="lldp-introduction" aria-labelledby="lldp-intro-title">
+    <p class="lldp-step">01 · ENXERGAR</p><h2 id="lldp-intro-title">Um prédio, muitos cabos e nenhum mapa confiável</h2>
+    <p>Imagine que você assumiu a administração de uma empresa. Há equipamentos espalhados pelo prédio, mas ninguém deixou um mapa atualizado. Será que precisamos seguir cada cabo fisicamente?</p>
+    <figure class="lldp-corporate-figure"><svg viewBox="0 0 860 280" role="img" aria-labelledby="corp-title corp-desc"><title id="corp-title">Infraestrutura corporativa conectada</title><desc id="corp-desc">Um rack principal ligado a switches departamentais, um access point e um telefone IP. As identidades dos equipamentos remotos começam ocultas.</desc>
+      <path class="corp-cable" d="M172 128H310M480 128 595 64M480 138 595 205"/><path class="corp-cable corp-cable-muted" d="M390 181V240"/>
+      <g class="corp-rack"><rect x="28" y="48" width="145" height="175" rx="14"/><text x="100" y="76">RACK PRINCIPAL</text><rect x="48" y="91" width="105" height="34" rx="6"/><rect x="48" y="137" width="105" height="34" rx="6"/><rect x="48" y="183" width="105" height="22" rx="5"/><text x="100" y="113">CORE</text><text x="100" y="159">SWITCH</text><text x="100" y="199">PATCH</text></g>
+      <g class="corp-device" transform="translate(310 87)"><rect width="170" height="95" rx="15"/><path d="M25 28h120m-92-8v16m28-16v16m28-16v16"/><text x="85" y="68">SWITCH DE ÁREA</text><text class="corp-hidden" data-intro-identity x="85" y="86">Identidade a descobrir</text></g>
+      <g class="corp-device corp-edge" transform="translate(595 28)"><rect width="174" height="72" rx="14"/><path d="M45 37q42-48 84 0m-70 0q28-30 56 0m-40 0q12-12 24 0"/><text x="87" y="61">EQUIPAMENTO REMOTO</text><text class="corp-hidden" data-intro-identity x="87" y="79">Identidade a descobrir</text></g>
+      <g class="corp-device corp-phone" transform="translate(595 173)"><rect width="174" height="72" rx="14"/><rect x="65" y="9" width="44" height="29" rx="7"/><text x="87" y="59">TELEFONE IP</text><text class="corp-hidden" data-intro-identity x="87" y="77">Identidade a descobrir</text></g>
+      <text class="corp-label" x="390" y="265">A rede física existe; falta conhecer os vizinhos.</text></svg><figcaption>Ilustração vetorial feita no próprio HTML; identidades são reveladas por ação.</figcaption></figure>
+    <div class="lldp-intro-action"><button class="lldp-primary" type="button" data-intro-reveal>Revelar uma forma de se apresentar</button><p data-intro-feedback role="status" aria-live="polite">O que mudaria se cada equipamento pudesse se identificar?</p></div>
+    <div class="lldp-id-exchange" data-intro-exchange>
+      <div class="lldp-person-card"><span aria-hidden="true">👤</span><strong>Cartão de apresentação</strong><p>Nome · identificação · local · função</p></div>
+      <div class="lldp-card-arrow" aria-hidden="true">⇄</div>
+      <div class="lldp-person-card lldp-network-card"><span aria-hidden="true">▰</span><strong>Anúncio de vizinhança</strong><p>Equipamento · porta · funções · validade</p></div>
+    </div>
+    <p class="lldp-transition">LLDP e CDP permitem que equipamentos compatíveis anunciem informações aos dispositivos diretamente conectados. Cada equipamento mantém sua própria lista de vizinhos. Os anúncios são independentes: receber uma apresentação não é requisito para enviar a sua.</p>
+  </section>
+
+  <section class="lldp-section" id="lldp-announcements" aria-labelledby="lldp-announcement-title">
+    <p class="lldp-step">02 · COMPREENDER</p><h2 id="lldp-announcement-title">Um anúncio chega; a tabela registra uma visão local</h2>
+    <p>LLDP significa <em>Link Layer Discovery Protocol</em>, padrão aberto do IEEE 802.1AB. A topologia didática usa SW1 Gi0/1 ↔ SW2 Gi0/24. Avance manualmente para observar o anúncio, abrir os campos e formar a entrada.</p>
+    <div class="lldp-demo" data-lldp-demo>
+      <svg class="lldp-demo-topology" viewBox="0 0 760 210" role="img" aria-labelledby="demo-title demo-desc"><title id="demo-title">Anúncios entre SW1 e SW2</title><desc id="demo-desc">SW1 Gi0/1 e SW2 Gi0/24 estão ligados. A LLDPDU só se move quando o aluno avança.</desc>
+        <path class="lldp-demo-link" d="M184 103H576"/><text x="380" y="83">enlace Ethernet UP</text>
+        <g class="lldp-switch" transform="translate(32 57)"><rect width="152" height="92" rx="15"/><path d="M24 27h104m-75-8v16m25-16v16m25-16v16"/><text x="76" y="59">SW1</text><text x="76" y="79">Gi0/1</text></g>
+        <g class="lldp-switch" transform="translate(576 57)"><rect width="152" height="92" rx="15"/><path d="M24 27h104m-75-8v16m25-16v16m25-16v16"/><text x="76" y="59">SW2</text><text x="76" y="79">Gi0/24</text></g>
+        <g data-demo-packet class="lldp-message"><rect x="0" y="0" width="132" height="34" rx="10"/><text x="66" y="22">LLDPDU</text></g>
+      </svg>
+      <div class="lldp-demo-controls" role="group" aria-label="Avançar a demonstração LLDP"><button class="lldp-primary" type="button" data-demo-step>Enviar LLDPDU de SW1</button><button type="button" data-demo-reset>Reiniciar demonstração</button><p data-demo-status role="status" aria-live="polite">O enlace está UP; nenhum registro foi aprendido ainda.</p></div>
+      <div class="lldp-fields" data-demo-fields hidden>
+        <div><h3>Cartão recebido · LLDPDU</h3><p>Pense na mensagem como um cartão dividido em campos.</p><div class="lldp-field-grid">
+          <span class="is-required"><b>Chassis ID</b><small>identificação do equipamento · obrigatório</small></span><span class="is-required"><b>Port ID</b><small>porta remota anunciada · obrigatório</small></span><span class="is-required"><b>TTL</b><small>validade do registro · obrigatório</small></span>
+          <span class="is-optional"><b>System Name</b><small>nome amigável · opcional</small></span><span class="is-optional"><b>System Capabilities</b><small>funções · opcional</small></span><span class="is-optional"><b>Management Address</b><small>endereço de gerenciamento · opcional</small></span>
+        </div><p>O marcador <strong>End</strong> encerra a sequência. <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lldp-tip-tlv" aria-describedby="lldp-tip-tlv">TLV</button><span id="lldp-tip-tlv" role="tooltip" hidden>Type, Length, Value: formato que identifica o tipo de campo, seu tamanho e seu conteúdo.</span></span> organiza cada campo; não precisamos estudar a codificação binária aqui.</p></div>
+        <div class="lldp-neighbor-table-wrap"><h3>Tabela de vizinhos de SW2</h3><table class="lldp-neighbor-table"><thead><tr><th>Interface local</th><th>Vizinho</th><th>Porta remota</th><th>Capacidade</th><th>TTL</th></tr></thead><tbody data-demo-table><tr><td colspan="5">Aguardando anúncio</td></tr></tbody></table><p>“Local” é a interface de SW2 que recebeu a mensagem; “remota” foi anunciada por SW1. Esta tabela não é a tabela MAC nem a tabela ARP.</p></div>
+      </div>
+    </div>
+
+    <div class="lldp-periodic">
+      <div><h3>Anúncios periódicos mantêm a informação atual</h3><p>A demonstração usa, de forma acelerada, intervalo de anúncio de 5 s e TTL de 15 s. São valores didáticos, não uma recomendação universal.</p><div class="lldp-timeline" aria-label="Linha do tempo de validade"><span data-time-mark="0">t=0<br>recebido</span><span data-time-mark="5">t=5<br>renova</span><span data-time-mark="10">t=10<br>renova</span><span data-time-mark="15">t=15<br>expira</span></div></div>
+      <div class="lldp-periodic-controls"><button type="button" data-demo-stop-tx disabled>Interromper transmissão LLDP em SW1</button><button type="button" data-demo-tick disabled>Avançar 5 segundos</button><button type="button" data-demo-restore-tx disabled>Restaurar transmissão e anunciar</button><p data-demo-ttl role="status" aria-live="polite">Registro ainda não criado.</p><p class="lldp-small-note">O cabo permanece UP. Uma mensagem de link-down ou encerramento pode remover uma entrada antes do TTL, conforme a situação e a implementação.</p></div>
+    </div>
+
+    <div class="lldp-compare" data-protocol-compare>
+      <p class="lldp-step">LLDP × CDP</p><h3>Duas linguagens de descoberta</h3><p>LLDP é padrão aberto entre fabricantes; CDP é proprietário da Cisco e também está disponível em alguns equipamentos compatíveis de terceiros. Os dois podem coexistir quando suportados e habilitados.</p>
+      <div class="lldp-scenario-tabs" role="group" aria-label="Escolher cenário de compatibilidade"><button type="button" data-compare-scenario="cisco-cdp" aria-pressed="true">A · Cisco + Cisco · CDP</button><button type="button" data-compare-scenario="mixed-lldp" aria-pressed="false">B · Cisco + outro · LLDP</button><button type="button" data-compare-scenario="split-protocol" aria-pressed="false">C · CDP de um lado, LLDP do outro</button></div>
+      <div class="lldp-prediction" role="group" aria-label="Previsão de descoberta"><span>Antes de revelar: haverá descoberta mútua?</span><button type="button" data-compare-prediction="discover">Pode haver</button><button type="button" data-compare-prediction="no-discovery">Não neste cenário</button><button class="lldp-primary" type="button" data-compare-reveal>Revelar anúncios</button></div>
+      <div class="lldp-compare-result" data-compare-result aria-live="polite"><span data-compare-left>Cisco · CDP</span><b data-compare-wire>cabo UP</b><span data-compare-right>Cisco · CDP</span><p data-compare-feedback>Faça uma previsão antes de observar os anúncios.</p></div>
+    </div>
+
+    <div class="lldp-direction">
+      <h3>Transmitir e receber são escolhas independentes</h3><p>SW1 transmite e recebe LLDP. SW2 apenas recebe. Faça o teste sem derrubar o cabo.</p>
+      <div class="lldp-direction-controls"><label><input type="checkbox" data-direction-setting="sw1-tx" checked> SW1 transmite</label><label><input type="checkbox" data-direction-setting="sw1-rx" checked> SW1 recebe</label><label><input type="checkbox" data-direction-setting="sw2-tx"> SW2 transmite</label><label><input type="checkbox" data-direction-setting="sw2-rx" checked> SW2 recebe</label><button type="button" data-direction-run>Anunciar e atualizar as tabelas</button></div>
+      <div class="lldp-direction-board"><span data-direction-device="sw1">SW1 · Tx + Rx</span><b data-direction-link>ENLACE UP</b><span data-direction-device="sw2">SW2 · somente Rx</span></div><p data-direction-feedback role="status" aria-live="polite">SW2 pode aprender SW1; sem Tx em SW2, SW1 não recebe um anúncio de volta.</p><div class="lldp-direction-tables"><div><h4>Tabela de SW1</h4><ul data-direction-table="sw1"><li>Sem anúncio recebido</li></ul></div><div><h4>Tabela de SW2</h4><ul data-direction-table="sw2"><li>Sem anúncio recebido</li></ul></div></div>
+      <p class="lldp-security-note">Anúncios podem divulgar detalhes da infraestrutura. Em portas ligadas a dispositivos não confiáveis, avalie se transmitir ou receber é necessário. <span class="context-glossary"><button type="button" data-context-glossary aria-expanded="false" aria-controls="lldp-tip-med" aria-describedby="lldp-tip-med">LLDP-MED</button><span id="lldp-tip-med" role="tooltip" hidden>Extensão de LLDP usada em ambientes de voz e mídia; é apenas uma referência opcional nesta aula.</span></span></p>
+    </div>
+  </section>
+
+  <section class="lldp-section" id="lldp-map" aria-labelledby="lldp-map-title" data-lldp-map>
+    <p class="lldp-step">03 · EXPERIMENTAR</p><h2 id="lldp-map-title">Reúna tabelas locais para construir um mapa</h2>
+    <p>Os anúncios ficam nos enlaces imediatos. Consulte um switch por vez; o mapa global surge ao reunir as evidências das tabelas.</p>
+    <div class="lldp-map-workbench">
+      <div class="lldp-map-canvas"><svg viewBox="0 0 780 560" role="group" aria-label="Topologia corporativa; selecione um switch para consultar seus vizinhos" data-map-svg>
+        <g data-map-links></g>
+        <g class="lldp-map-node" data-map-device="core" role="button" tabindex="0" aria-label="Consultar SW-CORE"><rect x="312" y="46" width="156" height="92" rx="16"/><path d="M337 75h106m-78-8v16m26-16v16m26-16v16"/><text x="390" y="108">SW-CORE</text><text class="lldp-node-type" x="390" y="128">Switch</text></g>
+        <g class="lldp-map-node" data-map-device="admin" role="button" tabindex="0" aria-label="Consultar SW-ADM"><rect x="105" y="225" width="156" height="92" rx="16"/><path d="M130 254h106m-78-8v16m26-16v16m26-16v16"/><text x="183" y="287">SW-ADM</text><text class="lldp-node-type" x="183" y="307">Switch</text></g>
+        <g class="lldp-map-node" data-map-device="finance" role="button" tabindex="0" aria-label="Consultar SW-FIN"><rect x="519" y="225" width="156" height="92" rx="16"/><path d="M544 254h106m-78-8v16m26-16v16m26-16v16"/><text x="597" y="287">SW-FIN</text><text class="lldp-node-type" x="597" y="307">Switch</text></g>
+        <g class="lldp-map-node lldp-map-edge" data-map-device="ap"><rect x="105" y="420" width="156" height="82" rx="18"/><path d="M145 455q38-44 76 0m-62 0q24-26 48 0m-34 0q17-15 34 0"/><text x="183" y="485">AP-01</text></g>
+        <g class="lldp-map-node lldp-map-edge" data-map-device="phone"><rect x="519" y="420" width="156" height="82" rx="18"/><rect x="579" y="432" width="36" height="23" rx="4"/><text x="597" y="485">TEL-01</text></g>
+      </svg><div class="lldp-map-legend"><span>Enlace físico UP</span><span>Registro aprendido</span><span>Interface: porta local ↔ remota</span></div></div>
+      <aside class="lldp-map-panel" aria-label="Consulta e controle da topologia">
+        <h3>Consultar uma tabela</h3><div class="lldp-map-device-buttons"><button type="button" data-map-select="core" aria-pressed="true">SW-CORE</button><button type="button" data-map-select="admin" aria-pressed="false">SW-ADM</button><button type="button" data-map-select="finance" aria-pressed="false">SW-FIN</button></div>
+        <p class="lldp-map-question">O SW-CORE também descobre diretamente AP-01 e TEL-01?</p><div class="lldp-map-prediction" role="group" aria-label="Prever vizinhos diretos do SW-CORE"><button type="button" data-map-predict="yes">Sim</button><button type="button" data-map-predict="no">Não nesta topologia</button><button type="button" data-map-reveal>Receber anúncios no SW-CORE</button></div><p data-map-feedback role="status" aria-live="polite">Escolha sua previsão antes de revelar a tabela.</p>
+        <div class="lldp-map-table"><h4 data-map-table-title>Tabela de vizinhos · SW-CORE</h4><div data-map-neighbors><p>Nenhuma tabela consultada ainda.</p></div></div>
+        <div class="lldp-map-move"><h4>Mudança de infraestrutura · mover AP-01</h4><p>Antes: SW-ADM Gi0/5 ↔ AP-01 Eth0. Para onde as tabelas precisarão mudar?</p><div role="group" aria-label="Prever efeito da mudança"><button type="button" data-move-predict="both">SW-ADM e SW-FIN</button><button type="button" data-move-predict="admin">Somente SW-ADM</button><button type="button" data-move-predict="core">Somente SW-CORE</button></div><button type="button" data-move-disconnect>Desconectar AP-01</button><button type="button" data-move-connect disabled>Conectar ao SW-FIN Gi0/10</button><button type="button" data-move-advertise disabled>Anunciar e atualizar tabelas</button><p data-move-feedback role="status" aria-live="polite">A mudança não foi iniciada. O mapa e as tabelas usam o mesmo modelo.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="lldp-section" id="lldp-rapid-fire" aria-labelledby="lldp-rapid-title" data-lldp-rapid>
+    <p class="lldp-step">04 · CONSOLIDAR</p><h2 id="lldp-rapid-title">Rapid Fire · observe, associe e reconstrua</h2>
+    <div class="lldp-rapid-list">
+      {% for item in lldp_rapid_fire %}<article class="lldp-rapid-item" data-lldp-rapid-item="{{ item.id }}"><h3>{{ forloop.counter }} · {{ item.prompt }}</h3>
+        {% if item.kind == 'association' %}<div class="lldp-association"><div role="group" aria-label="Campos do anúncio">{% for id,label in item.cards %}<button type="button" data-rf-card="{{ id }}">{{ label }}</button>{% endfor %}</div><div>{% for id,label in item.targets %}<button type="button" data-rf-target="{{ id }}" aria-pressed="false">{{ label }}<small data-rf-target-value>Selecione um campo</small></button>{% endfor %}</div><input type="hidden" data-rf-pairs value="{}"><button type="button" data-rf-check>Conferir associações</button></div>
+        {% elif item.kind == 'port-mapping' %}<svg class="lldp-port-map" viewBox="0 0 560 150" role="group" aria-label="Selecione a porta local em SW-ADM e a porta remota em SW-CORE"><g class="lldp-mini-switch"><rect x="20" y="25" width="176" height="90" rx="12"/><text x="108" y="56">SW-ADM</text><g data-rf-port="Gi0/24" data-rf-side="local" role="button" tabindex="0" aria-label="SW-ADM interface local Gi0/24"><rect x="36" y="70" width="70" height="26" rx="6"/><text x="71" y="88">Gi0/24</text></g><text x="150" y="88">Gi0/5</text></g><path class="lldp-mini-cable" d="M196 82H364"/><g class="lldp-mini-switch"><rect x="364" y="25" width="176" height="90" rx="12"/><text x="452" y="56">SW-CORE</text><g data-rf-port="Gi0/1" data-rf-side="remote" role="button" tabindex="0" aria-label="SW-CORE interface remota Gi0/1"><rect x="380" y="70" width="70" height="26" rx="6"/><text x="415" y="88">Gi0/1</text></g><text x="490" y="88">Gi0/2</text></g></svg><div class="lldp-rf-selection"><span data-rf-local-label>Local: não selecionada</span><span data-rf-remote-label>Remota: não selecionada</span><button type="button" data-rf-port-check>Conferir as portas</button></div>
+        {% elif item.kind == 'compatibility' %}<div class="lldp-rf-scenario" role="group" aria-label="Escolher protocolo observado">{% for scenario in item.scenarios %}<button type="button" data-rf-scenario="{{ scenario.id }}" aria-pressed="false">{{ scenario.label }}</button>{% endfor %}</div><div class="lldp-rf-predict" role="group" aria-label="Previsão de descoberta"><button type="button" data-rf-prediction="discover">Descobrem-se</button><button type="button" data-rf-prediction="no-discovery">Não há descoberta</button><button type="button" data-rf-compat-check>Revelar e comparar</button></div><p class="lldp-rf-evidence" data-rf-evidence hidden></p>
+        {% elif item.kind == 'expiry-timeline' %}<div class="lldp-rf-timeline" role="group" aria-label="Escolher instante de expiração">{% for value,label in item.points %}<button type="button" data-rf-time="{{ value }}" aria-pressed="false">{{ label }}</button>{% endfor %}</div><button type="button" data-rf-time-check>Conferir validade</button>
+        {% elif item.kind == 'topology-choice' %}<div class="lldp-link-options" role="group" aria-label="Possíveis conexões físicas">{% for value,label in item.options %}<button type="button" data-rf-link="{{ value }}" aria-pressed="false"><span class="lldp-mini-line"><b>SW</b><i></i><b>Vizinho</b></span>{{ label }}</button>{% endfor %}</div><button type="button" data-rf-link-check>Conferir enlace</button>
+        {% endif %}<p data-rf-feedback role="status" aria-live="polite">Interaja para conferir; você pode tentar outra vez.</p></article>{% endfor %}
+    </div>
+  </section>
+
+  <section class="lldp-summary" aria-labelledby="lldp-summary-title"><p class="lldp-step">SÍNTESE</p><h2 id="lldp-summary-title">De um anúncio local a um mapa de vizinhos</h2><div class="lldp-summary-chain" aria-label="Anúncio, recepção, tabela, renovação ou expiração, mapeamento"><span>Anúncio</span><b>→</b><span>Recepção</span><b>→</b><span>Tabela de vizinhos</span><b>→</b><span>Renovação ou expiração</span><b>→</b><span>Mapa da infraestrutura</span></div><p>LLDP e CDP não transportam dados dos usuários nem escolhem seus caminhos. Ajudam cada equipamento a conhecer quem está conectado ao seu redor.</p></section>
+
+  <section class="lldp-checkpoint" id="lldp-cdp-checkpoint" aria-labelledby="lldp-checkpoint-title" data-checkpoint-panel tabindex="-1">
+    {% include "learning/partials/lldp_checkpoint.html" %}
+  </section>
+  <p class="lldp-next-note">Com o mapa dos vizinhos locais em mãos, avance para o primeiro salto até redes remotas: <a href="{% url 'learning:gateway_concept' %}">Default Gateway</a>.</p>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/lldp-model.js' %}?v=lldp-v1-4"></script><script src="{% static 'js/lldp-concept.js' %}?v=lldp-v1-4"></script><script src="{% static 'js/context-glossary.js' %}"></script>{% endblock %}

@@ -1,0 +1,26 @@
+<div class="lldp-checkpoint-card">
+  <div class="lldp-checkpoint-heading">
+    <div><p class="lldp-step">CONSOLIDAÇÃO · 8 SITUAÇÕES</p><h2 id="lldp-checkpoint-title">Checkpoint · LLDP e CDP</h2></div>
+    {% if lldp_checkpoint_state.started and not lldp_checkpoint_state.complete %}<strong>Situação {{ lldp_checkpoint_state.current }} de {{ lldp_checkpoint_state.total }}</strong>{% endif %}
+  </div>
+  {% if lldp_checkpoint_state.complete %}
+    <div class="lldp-checkpoint-result" role="status"><strong>Checkpoint concluído</strong><p>Você interpretou anúncios, tabelas locais, compatibilidade e validade dos vizinhos.</p><form method="post" action="{% url 'learning:lldp_checkpoint_restart' %}" data-lldp-checkpoint-form>{% csrf_token %}<button type="submit">Refazer checkpoint</button></form></div>
+  {% elif not lldp_checkpoint_state.started %}
+    <p>Leia cada evidência e escolha a interpretação que ela sustenta. Um erro mostra o que revisar.</p><form method="post" action="{% url 'learning:lldp_checkpoint_start' %}" data-lldp-checkpoint-form>{% csrf_token %}<button class="lldp-primary" type="submit">Iniciar checkpoint</button></form>
+  {% else %}
+    {% with q=lldp_checkpoint_state.question r=lldp_checkpoint_state.result %}
+    <div class="lldp-checkpoint-progress" role="progressbar" aria-label="Progresso do checkpoint LLDP/CDP" aria-valuemin="0" aria-valuemax="8" aria-valuenow="{{ lldp_checkpoint_state.current|add:'-1' }}"><span style="width:{% widthratio lldp_checkpoint_state.current 8 100 %}%"></span></div>
+    <p class="lldp-checkpoint-prompt">{{ q.prompt }}</p>
+    {% if q.visual %}<div class="lldp-checkpoint-evidence" aria-label="Evidência visual">{% if q.visual == 'neighbor-purpose' %}<strong>Interface local Gi1/0/18</strong><span>Anúncio recebido: Chassis ID · Port ID</span>{% elif q.visual == 'lldp-fields' %}<span>Chassis ID</span><span>Port ID</span><span>TTL</span><b>End</b>{% elif q.visual == 'local-remote' %}<b>R-SALA · tabela consultada</b><span>Gi0/7 local ↔ SW-PISO Ethernet1/3 remota</span>{% elif q.visual == 'protocol-compat' %}<span>Cisco</span><b>LLDP habilitado</b><span>Aruba compatível</span>{% elif q.visual == 'direction' %}<span>SW-LAB · Tx ON</span><b>Enlace UP · Rx ON</b><span>SW-EDGE · Tx OFF</span>{% elif q.visual == 'expiry' %}<span>Último anúncio · t=40 s</span><b>TTL · 20 s</b><span>Expira · t=60 s</span>{% elif q.visual == 'immediate-neighbor' %}<b>SW-ANDAR</b><span>↔ SW-CORE · ↔ AP-02</span><small>TEL-02 atrás de outro switch</small>{% elif q.visual == 'topology-rebuild' %}<span>SW-CAMPUS Gi0/3</span><b>⇄</b><span>SW-SETOR Gi0/48</span>{% endif %}</div>{% endif %}
+    <form method="post" action="{% url 'learning:lldp_checkpoint_answer' %}" data-lldp-checkpoint-form>{% csrf_token %}
+      <fieldset class="lldp-answer-options"><legend class="visually-hidden">Alternativas da situação {{ lldp_checkpoint_state.current }}</legend>
+        {% for value,label in q.options %}<label class="lldp-answer-option {% if r.correct and r.answer == value %}is-correct{% elif r.answer == value and r.feedback %}is-selected{% endif %}"><input type="radio" name="answer" value="{{ value }}" {% if r.answer == value %}checked{% endif %} {% if r.correct %}disabled{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      </fieldset>
+      {% if not r.correct %}<button class="lldp-primary" type="submit">Verificar resposta</button>{% endif %}
+    </form>
+    {% if r.feedback %}<div class="lldp-checkpoint-feedback {% if r.correct %}is-success{% else %}is-error{% endif %}" role="status"><strong>{% if r.correct %}Correto{% else %}Revise esta evidência{% endif %}</strong><p>{{ r.feedback }}</p></div>{% endif %}
+    {% if r.correct %}<form method="post" action="{% url 'learning:lldp_checkpoint_next' %}" data-lldp-checkpoint-form><button class="lldp-primary" type="submit">{% if lldp_checkpoint_state.current == lldp_checkpoint_state.total %}Concluir{% else %}Próxima situação{% endif %}</button></form>{% endif %}
+    <form method="post" action="{% url 'learning:lldp_checkpoint_restart' %}" data-lldp-checkpoint-form class="lldp-checkpoint-restart"><button type="submit">Reiniciar checkpoint</button></form>
+    {% endwith %}
+  {% endif %}
+</div>

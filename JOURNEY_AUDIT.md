@@ -84,3 +84,26 @@ seguem seu fluxo atual.
 - Checkpoints, nove famílias do Exercise Engine, Attempt Engine v1 e bancada
   livre permanecem com seus contratos próprios. O próximo trabalho pedagógico
   pode adaptar L2-01; as demais atividades e listas ainda não estão prontas.
+
+## Reconciliação: Spanning Tree e LACP
+
+- A trilha atual tem 21 aulas. Spanning Tree ocupa a posição 12 e LACP a 13,
+  entre Trunk + 802.1Q e Default Gateway. O catálogo em
+  `learning/curriculum.py` mantém as URLs anteriores; a inserção calcula os
+  novos números e links de aula a partir da ordem do catálogo.
+- A aula LACP em `/lacp-link-aggregation/` é uma demonstração didática própria,
+  não um segundo simulador nem uma extensão do simulador integrado. Seu modelo
+  determinístico limitado está em `static/js/lacp-model.js`: no máximo dois
+  membros e 16 fluxos exibidos. Ele demonstra negociação Active/Passive,
+  incompatibilidade de membros, distribuição visual por fluxo, falha parcial,
+  falha total e restauração. Não mede throughput nem implementa hash de
+  fabricante.
+- `learning/lacp_content.py` contém cinco Rapid Fire e oito situações de
+  checkpoint. `learning/views.py` avalia respostas e mantém progresso na sessão
+  Django. A conclusão continua separada dos Attempt Engine e Activity
+  Orchestrator; não há tentativa integrada nem persistência local permanente
+  nesta aula.
+- O laboratório usa exemplos de capacidade nominal por direção e não promete
+  agregação de uma única transferência. LACP negocia membros; distribuição é
+  tratada separadamente. Compatibilidade e min-links são simplificações
+  explícitas, e a aula não afirma que LACP valida VLANs.

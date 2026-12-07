@@ -311,6 +311,7 @@ node static/js/integrated-lab-presets.test.js
 node static/js/integrated-lab-exercise-engine.test.js
 node static/js/integrated-lab-attempts.test.js
 node static/js/practice-attempts.test.js
+node static/js/exercise-lists.test.js
 node static/js/integrated-lab-operational.test.js
 node static/js/integrated-lab-dynamic.test.js
 node --check static/js/activity-orchestrator.js
@@ -334,3 +335,11 @@ git diff --check
 ~~~
 
 Os testes Django cobrem páginas, endpoints, checkpoints e L2-02. Os testes Node cobrem o contrato do Orchestrator, o modelo, o simulador e o round-trip/isolamento/rejeições do Scenario Schema v1. O CI executa um conjunto explícito dessas verificações em Linux com Python 3.11 e Node 22; o commit `9b05fb6` acrescenta o teste do Orchestrator e a sintaxe dos scripts novos. Para mudanças visuais ou de interação, confira também a página no navegador em desktop e largura móvel (360 px é uma referência usada no projeto). Este mapa não substitui a inspeção do código nem a validação do comportamento alterado.
+
+## Listas gerativas — primeiro incremento
+
+Em `/praticar/`, “Montar minha lista” compõe atividades diagnósticas de bancada usando as famílias existentes IPv4, VLAN Access, Trunk 802.1Q, Routing, Rotas estáticas, Rede externa, Serviços e Diagnóstico misto. A configuração oferece 10/20/30/50 itens, Intermediate/Advanced/Progressive e modo bancada ou operacional. O modo progressivo combina as dificuldades já avaliadas pelo Exercise Engine; não é certificação nem escala própria de domínio.
+
+O registry/compositor e o envelope de continuidade da lista usam arquivos próprios e a chave `netstudy:exercise-lists:v1`. Ao iniciar um item, a lista referencia um Attempt v1 em `netstudy:attempts:v1` e abre a mesma bancada. Ao voltar para Praticar, seed, tentativa e posição na lista são preservadas. Meus cenários e as nove famílias antigas continuam separados e disponíveis. Conteúdos ainda sem pattern gerativo e atividades conceituais/multidisciplinares são identificados como indisponíveis.
+
+Este é um incremento parcial do EXL-01: há oito patterns de diagnóstico derivados das famílias existentes, não 40 novos padrões pedagógicos. O percurso multidisciplinar com Activity Orchestrator e as quatro listas oficiais executáveis ainda não foram implementados. Veja [`docs/EXERCISE_LISTS_ARCHITECTURE.md`](docs/EXERCISE_LISTS_ARCHITECTURE.md) e [`docs/EXERCISE_LISTS_COVERAGE.md`](docs/EXERCISE_LISTS_COVERAGE.md) para o contrato, a matriz de validação e as limitações atuais. O teste Node específico de listas é `node static/js/exercise-lists.test.js`.

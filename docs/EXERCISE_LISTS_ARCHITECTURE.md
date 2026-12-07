@@ -131,3 +131,17 @@ Não declarar EXL-01 concluído até haver cobertura efetiva de pelo menos 40 pa
 ### Riscos que devem ser preservados
 
 Attempt v1/Scenario Schema v1 e o simulador são contratos da bancada; mudanças destrutivas podem invalidar localStorage existente. Checkpoints usam sessões separadas; não misturar progressos. L2-02 não depende de sessão da bancada. O GNS3 não pode ser validado automaticamente. Seed reprodutível exige versionamento. Não expor gabaritos em definições públicas, cenários ou links. Preservar as nove famílias, rotas antigas, L2-02 e atividades ARP/MAC.
+
+## 6. Estado real após o primeiro incremento funcional
+
+O compositor da lista já está implementado em `static/js/exercise-list-registry.js` e `static/js/exercise-list-engine.js`. Ele declara oito patterns curriculares, cada qual adaptando uma das oito famílias compatíveis do Exercise Engine (IPv4, VLAN Access, Trunk, Routing, Rotas estáticas, Rede externa, Serviços e Diagnóstico misto). NAT/PAT permanece na bancada e não aparece como aula concluída. As nove famílias antigas em `/praticar/` permanecem na página.
+
+`/praticar/` agora oferece composição de listas diagnósticas da bancada com 10/20/30/50 itens, Intermediate/Advanced/Progressive e modos bancada/operacional. O modo progressivo usa a dificuldade nativa existente: 60% inicial Intermediate e o restante Advanced. Patterns compostos (Gateway + Inter-VLAN, DHCP + DNS, Rotas + ICMP e o diagnóstico misto) explicam sua cobertura/pré-requisitos. Configurações não suportadas são recusadas explicitamente.
+
+O List Attempt v1 usa `netstudy:exercise-lists:v1`; cada item aponta para seed, pattern e, quando iniciado, uma tentativa da chave existente `netstudy:attempts:v1`. O cenário e o feedback continuam no Attempt Engine. Retorno do laboratório preserva `attemptId`, `listId` e `activityId`; ao voltar, a interface reconstrói o estado da lista e só declara conclusão se a última avaliação da bancada estiver completa. Descartar uma lista não apaga as tentativas ou Meus cenários.
+
+O compositor limita a execução a 256 chamadas geradoras e 2,5 segundos, rejeita assinaturas duplicadas na mesma lista e tenta não reutilizar as instâncias das três listas locais mais recentes. Não salva lista parcial quando a composição falha. O contrato valida a versão do registry, conteúdo, pattern, generatorVersion e coerência de status ao restaurar.
+
+Automação: `static/js/exercise-lists.test.js` cobre 100 seeds em cada um dos oito patterns (800 instâncias), determinismo, validade dos cenários, composição de 50 itens sem repetição, versões e isolamento de armazenamento. Os testes Django específicos estão em `learning/test_exercise_lists.py`.
+
+Este incremento **não conclui EXL-01**. Há oito patterns declarados, mas todos reutilizam interações de diagnóstico já avaliadas na bancada. Permanecem ausentes os 40 patterns pedagógicos distintos, atividades conceituais/visuais, Listas oficiais 1–4 executáveis, o percurso vertical do Orchestrator, revisão de dificuldades por conteúdo/raciocínio e homologação visual documentada. Consulte `docs/EXERCISE_LISTS_COVERAGE.md` para a cobertura testada e a lista precisa de pendências.

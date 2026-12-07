@@ -233,3 +233,11 @@ O modelo está em `static/js/lldp-model.js`; a página e as interações estão 
 ## 11. Continuidade
 
 Este documento é a referência durável para novos chats e implementações. Preservar os documentos específicos existentes, incluindo `docs/SPANNING_TREE_REVIEW.md`. Atualizar apenas decisões aprovadas e estado real do roadmap. Para cada novo conteúdo, definir roteiro e especificação antes de codificar. Não reabrir aulas encerradas por preferência cosmética.
+
+## 12. Primeiro incremento das listas gerativas
+
+**Estado: parcial; não concluir EXL-01.** `/praticar/` agora pode gerar e salvar listas diagnósticas usando oito patterns conectados às famílias existentes do Exercise Engine: IPv4, VLAN Access, Trunk 802.1Q, Routing, Rotas estáticas, Rede externa, Serviços e Diagnóstico misto. O modo progressivo começa em Intermediate e avança para Advanced; conteúdos sem pattern, nível Fundamentos, modalidade conceitual e modalidade multidisciplinar continuam explicitamente indisponíveis.
+
+O envelope List Attempt v1 fica isolado em `netstudy:exercise-lists:v1` e referencia tentativas da bancada em `netstudy:attempts:v1`, sem duplicar cenários ou modificar Attempt/Scenario Schema. A lista persiste ao recarregar, ao retornar do laboratório e mantém a seed de cada item. Conclusão depende da validação existente do Exercise Engine. O teste de matriz percorre 100 seeds intermediárias por cada uma das oito famílias.
+
+**Não incluído:** os 40 padrões pedagógicos distintos, os padrões conceituais/visuais, as listas oficiais 1–4 completas, percurso vertical pelo Activity Orchestrator, relatórios de desempenho por conteúdo/raciocínio e revisão adaptativa. Esses pontos seguem roadmap, sem serem apresentados como feitos. Consulte `docs/EXERCISE_LISTS_COVERAGE.md` para cobertura e limitações comprovadas e `docs/EXERCISE_LISTS_ARCHITECTURE.md` para arquitetura e próximos critérios.

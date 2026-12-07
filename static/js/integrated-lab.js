@@ -581,7 +581,16 @@
       url.searchParams.set("difficulty", instance.difficulty);
       url.searchParams.set("mode", instance.mode || "bench");
       window.history.replaceState(null, "", url);
-      root.querySelector("[data-lab-return-practice]").href = `${root.querySelector("[data-lab-return-practice]").href.split("?")[0]}?attempt=${encodeURIComponent(state.attempt.attemptId)}`;
+      const returnLink = root.querySelector("[data-lab-return-practice]");
+      const returnUrl = new URL(returnLink.href, window.location.origin);
+      returnUrl.searchParams.set("attempt", state.attempt.attemptId);
+      // A lista é dona do percurso pedagógico; a bancada preserva suas referências ao voltar.
+      for (const key of ["list", "listActivity"]) {
+        const value = new URL(window.location.href).searchParams.get(key);
+        if (value) returnUrl.searchParams.set(key, value);
+      }
+      returnUrl.hash = "exercise-lists";
+      returnLink.href = returnUrl.href;
       for (const entry of state.attempt.progress.commands) exerciseEngine.recordCommand(instance, entry);
       for (const [id, session] of Object.entries(state.attempt.progress.terminals)) terminalSessions.set(id, session);
       if (state.attempt.progress.lastRun) {

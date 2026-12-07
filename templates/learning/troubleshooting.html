@@ -1,6 +1,6 @@
 {% extends "learning/base.html" %}{% load static %}
 {% block title %}Praticar · NetStudy{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/integrated-lab.css' %}?v=dynamic-2">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/integrated-lab.css' %}?v=dynamic-2"><link rel="stylesheet" href="{% static 'css/exercise-lists.css' %}?v=lists-v1-2">{% endblock %}
 {% block content %}
 <main class="troubleshooting-page" data-practice-attempts data-lab-url="{% url 'learning:integrated_lab' %}">
   <span class="troubleshooting-kicker">LABORATÓRIO INTEGRADO · EXERCÍCIOS</span>
@@ -17,6 +17,40 @@
     <a class="btn btn-primary" href="{% url 'learning:l2_02_practice' %}">L2-02 · Uma saída ou várias?</a>
     <p class="mt-3 mb-1">Práticas relacionadas na bancada:</p>
     <div class="journey-links my-2"><a href="#vlan-access-exercise-title">VLAN Access</a><a href="#trunk-8021q-exercise-title">Trunk 802.1Q</a></div>
+  </section>
+  <section class="exercise-lists" id="exercise-lists" data-exercise-list-ui data-lab-url="{% url 'learning:integrated_lab' %}" aria-labelledby="exercise-lists-title">
+    <header><span class="exercise-lists-kicker">LISTAS GERATIVAS · PRIMEIRO INCREMENTO</span><h2 id="exercise-lists-title">Montar minha lista</h2>
+      <p>Componha uma sequência de diagnósticos a partir das famílias que já têm gerador e avaliação na bancada. Conteúdos sem esse adaptador aparecem como indisponíveis.</p></header>
+    <form data-exercise-list-create>
+      {% csrf_token %}
+      <fieldset><legend>Conteúdos com prática gerativa disponível</legend><div class="exercise-list-topics">
+        {% for family in list_topic_options %}<label><input type="checkbox" name="contents" value="{{ family.id }}"> <span><strong>{{ family.label }}</strong><small>{{ family.description }}</small></span></label>{% endfor %}
+      </div></fieldset>
+      <details class="exercise-list-future-topics"><summary>Outros conteúdos e modalidades</summary>
+        <p>Estes temas têm checkpoints ou atividades próprias, mas ainda não possuem um pattern compatível com o compositor. Não serão inseridos como exercícios da lista.</p>
+        <ul>{% for topic in list_unavailable_topics %}<li>{{ topic }}</li>{% endfor %}</ul>
+        <p>A modalidade Conceitual/visual ainda não tem patterns avaliados para composição. A atividade multidisciplinar com Orchestrator ainda está em desenvolvimento. A modalidade diagnóstica usa as validações existentes da bancada.</p>
+      </details>
+      <div class="exercise-list-settings">
+        <label>Quantidade<select name="count"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+        <label>Dificuldade pedagógica<select name="difficulty"><option value="progressive">Progressivo · começa Intermediate e avança para Advanced</option><option value="intermediate">Intermediário</option><option value="advanced">Avançado</option></select></label>
+        <label>Modo de resolução<select name="mode"><option value="bench">Bancada visual</option><option value="operational">Operacional · terminais</option></select></label>
+        <input type="hidden" name="modality" value="diagnostic">
+      </div>
+      <p class="exercise-list-note">As opções Fundamentos e Conceitual ainda não estão cobertas pelo Exercise Engine. “Progressivo” combina apenas as dificuldades nativas disponíveis; não significa progressão por certificação. Routing exige Gateway + Inter-VLAN; serviços exige DHCP + DNS; rede externa exige Rotas + ICMP; diagnóstico misto exige IPv4 + VLAN + Trunk + Gateway. A composição intercala as famílias compatíveis.</p>
+      <button type="submit">Gerar e salvar lista</button>
+    </form>
+    <p class="exercise-list-status" data-exercise-list-status role="status" aria-live="polite">Listas salvas automaticamente neste navegador. Tentativas da bancada e Meus cenários mantêm seus próprios armazenamentos.</p>
+    <div data-exercise-list-collection aria-live="polite"></div>
+  </section>
+  <section class="exercise-list-official" aria-labelledby="official-lists-title">
+    <h2 id="official-lists-title">Listas oficiais</h2>
+    <div class="exercise-list-official-grid">
+      <article><h3>1 · Comunicação na Camada 2</h3><p>L2-02 está disponível como atividade curta e independente.</p><a href="{% url 'learning:l2_02_practice' %}">Abrir L2-02 · Uma saída ou várias?</a><p>VLAN Access e Trunk também podem ser escolhidos no compositor quando a lista usa a bancada.</p></article>
+      <article><h3>2 · IPv4 e roteamento</h3><p>Planejada; ainda não existe lista oficial concluída.</p></article>
+      <article><h3>3 · Transporte e serviços</h3><p>Planejada; ainda não existe lista oficial concluída.</p></article>
+      <article><h3>4 · Diagnóstico integrado</h3><p>Planejada; a experiência multidisciplinar com Orchestrator ainda não está integrada.</p></article>
+    </div>
   </section>
   <h2>Troubleshooting na bancada</h2>
   <p>Investigue uma rede com conectividade interrompida. Teste o percurso, ajuste a bancada e valide o estado final.</p>
@@ -48,4 +82,4 @@
   <section aria-labelledby="integrator-title"><h2 id="integrator-title">Lista integradora</h2><p>Em preparação. Nenhuma atividade integradora disponível nesta etapa.</p></section>
 </main>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/integrated-lab-simulator.js' %}"></script><script src="{% static 'js/integrated-lab-profiles.js' %}"></script><script src="{% static 'js/integrated-lab-model.js' %}"></script><script src="{% static 'js/integrated-lab-services.js' %}"></script><script src="{% static 'js/integrated-lab-presets.js' %}"></script><script src="{% static 'js/integrated-lab-exercise-engine.js' %}"></script><script src="{% static 'js/integrated-lab-attempts.js' %}"></script><script src="{% static 'js/practice-attempts.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/integrated-lab-simulator.js' %}"></script><script src="{% static 'js/integrated-lab-profiles.js' %}"></script><script src="{% static 'js/integrated-lab-model.js' %}"></script><script src="{% static 'js/integrated-lab-services.js' %}"></script><script src="{% static 'js/integrated-lab-presets.js' %}"></script><script src="{% static 'js/integrated-lab-exercise-engine.js' %}"></script><script src="{% static 'js/integrated-lab-attempts.js' %}?v=uuid-fallback-1"></script><script src="{% static 'js/exercise-list-registry.js' %}?v=lists-v1-2"></script><script src="{% static 'js/exercise-list-engine.js' %}?v=lists-v1-2"></script><script src="{% static 'js/exercise-list-attempts.js' %}?v=lists-v1-2"></script><script src="{% static 'js/practice-attempts.js' %}"></script><script src="{% static 'js/exercise-lists-ui.js' %}?v=lists-v1-2"></script>{% endblock %}

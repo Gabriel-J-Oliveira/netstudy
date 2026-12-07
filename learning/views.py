@@ -296,7 +296,24 @@ def troubleshooting(request):
         {"id": "services", "title": "DHCP, DNS e serviços", "description": "Investigue falhas de configuração e aplicação com L2/L3 funcional."},
         {"id": "mixed", "title": "Diagnóstico misto", "description": "Investigue o percurso completo sem uma categoria de causa indicada."},
     ]
-    return render(request, "learning/troubleshooting.html", _context(request, current_topic="LAB", exercise_families=families))
+    list_topic_options = [
+        {"id": "IPV4", "label": "IPv4 e endereçamento", "description": "Gateway, máscara e rede local; pré-requisitos: MAC e frame."},
+        {"id": "VLAN", "label": "VLAN Access", "description": "Participação dos hosts no domínio VLAN."},
+        {"id": "TRUNK", "label": "Trunk 802.1Q", "description": "Admissão de VLAN no enlace entre switches."},
+        {"id": "GATEWAY", "label": "Default Gateway", "description": "Selecione também Inter-VLAN para habilitar o adaptador de routing."},
+        {"id": "INTERVLAN", "label": "Inter-VLAN Routing", "description": "Selecione também Gateway para habilitar o adaptador de routing."},
+        {"id": "ROUTES", "label": "Tabela de Rotas", "description": "Rotas estáticas, caminho e retorno."},
+        {"id": "ICMP", "label": "ICMP e caminho externo", "description": "Traceroute e percurso; requer conhecimentos de Gateway e Rotas."},
+        {"id": "DHCP", "label": "DHCP", "description": "Selecione também DNS; o cenário verifica opções e serviço TCP/80."},
+        {"id": "DNS", "label": "DNS", "description": "Selecione também DHCP; o cenário verifica opções e serviço TCP/80."},
+    ]
+    list_unavailable_topics = [
+        "Modelo OSI, Encapsulamento, MAC, Frame, Switch, Unicast/Broadcast, ARP, Loops, STP, LACP, LLDP/CDP, TCP/UDP e Portas: checkpoints e atividades específicas continuam acessíveis, mas não há adapter gerativo da lista para esses objetivos.",
+        "NAT/PAT existe como família avançada da bancada, mas não é apresentado como aula concluída na trilha.",
+        "Fundamentos conceitual/visual e exercício multidisciplinar com Activity Orchestrator ainda não estão integrados ao compositor.",
+    ]
+    return render(request, "learning/troubleshooting.html", _context(request, current_topic="LAB", exercise_families=families,
+        list_topic_options=list_topic_options, list_unavailable_topics=list_unavailable_topics))
 
 
 def l2_02_practice(request):

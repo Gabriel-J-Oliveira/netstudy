@@ -4,6 +4,10 @@ const model = require("./integrated-lab-model.js");
 const engine = require("./integrated-lab-exercise-engine.js");
 const terminalEngine = require("./integrated-lab-terminal.js");
 const attempts = require("./integrated-lab-attempts.js");
+let uuidSerial = 0;
+const fallbackUuid = attempts._uuidForTests({getRandomValues: bytes => { bytes.fill(++uuidSerial); return bytes; }});
+assert.match(fallbackUuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+assert.notEqual(fallbackUuid, attempts._uuidForTests({getRandomValues: bytes => { bytes.fill(++uuidSerial); return bytes; }}));
 const items = new Map();
 const storage = {getItem: key => items.has(key) ? items.get(key) : null,
   setItem: (key, value) => items.set(key, value), removeItem: key => items.delete(key)};

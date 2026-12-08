@@ -8,6 +8,9 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from . import encapsulation_content, osi_content
+from .lacp_content import LACP_CHECKPOINT_QUESTIONS, LACP_RAPID_FIRE
+from .lldp_content import CHECKPOINT_QUESTIONS as LLDP_CHECKPOINT_QUESTIONS, LLDP_TERMS, RAPID_FIRE as LLDP_RAPID_FIRE
 from .content import RAPID_FIRE
 from .exercises import ACTIVITIES, ACTIVITY_MAP, CAPABILITIES, MISCONCEPTION_LABELS, STAGES
 from .mac_exercises import (
@@ -57,6 +60,7 @@ from .trunk_checkpoint import (
     ACTIVITY_MAP as TRUNK_ACTIVITY_MAP,
     CAPABILITIES as TRUNK_CAPABILITIES,
     MISCONCEPTION_LABELS as TRUNK_MISCONCEPTION_LABELS,
+    ORIGINAL_ACTIVITY_COUNT as TRUNK_ORIGINAL_ACTIVITY_COUNT,
 )
 from .ipv4_checkpoint import (
     ACTIVITIES as IPV4_ACTIVITIES,
@@ -292,7 +296,24 @@ def troubleshooting(request):
         {"id": "services", "title": "DHCP, DNS e serviços", "description": "Investigue falhas de configuração e aplicação com L2/L3 funcional."},
         {"id": "mixed", "title": "Diagnóstico misto", "description": "Investigue o percurso completo sem uma categoria de causa indicada."},
     ]
-    return render(request, "learning/troubleshooting.html", _context(request, current_topic="LAB", exercise_families=families))
+    list_topic_options = [
+        {"id": "IPV4", "label": "IPv4 e endereçamento", "description": "Gateway, máscara e rede local; pré-requisitos: MAC e frame."},
+        {"id": "VLAN", "label": "VLAN Access", "description": "Participação dos hosts no domínio VLAN."},
+        {"id": "TRUNK", "label": "Trunk 802.1Q", "description": "Admissão de VLAN no enlace entre switches."},
+        {"id": "GATEWAY", "label": "Default Gateway", "description": "Selecione também Inter-VLAN para habilitar o adaptador de routing."},
+        {"id": "INTERVLAN", "label": "Inter-VLAN Routing", "description": "Selecione também Gateway para habilitar o adaptador de routing."},
+        {"id": "ROUTES", "label": "Tabela de Rotas", "description": "Rotas estáticas, caminho e retorno."},
+        {"id": "ICMP", "label": "ICMP e caminho externo", "description": "Traceroute e percurso; requer conhecimentos de Gateway e Rotas."},
+        {"id": "DHCP", "label": "DHCP", "description": "Selecione também DNS; o cenário verifica opções e serviço TCP/80."},
+        {"id": "DNS", "label": "DNS", "description": "Selecione também DHCP; o cenário verifica opções e serviço TCP/80."},
+    ]
+    list_unavailable_topics = [
+        "Modelo OSI, Encapsulamento, MAC, Frame, Switch, Unicast/Broadcast, ARP, Loops, STP, LACP, LLDP/CDP, TCP/UDP e Portas: checkpoints e atividades específicas continuam acessíveis, mas não há adapter gerativo da lista para esses objetivos.",
+        "NAT/PAT existe como família avançada da bancada, mas não é apresentado como aula concluída na trilha.",
+        "Fundamentos conceitual/visual e exercício multidisciplinar com Activity Orchestrator ainda não estão integrados ao compositor.",
+    ]
+    return render(request, "learning/troubleshooting.html", _context(request, current_topic="LAB", exercise_families=families,
+        list_topic_options=list_topic_options, list_unavailable_topics=list_unavailable_topics))
 
 
 def l2_02_practice(request):
@@ -1193,6 +1214,281 @@ def vlan_checkpoint_reset_current(request):
     return _vlan_checkpoint_response(request)
 
 
+def loops_concept(request):
+    from .loop_content import LOOP_QUESTIONS, LOOP_TERMS
+    return render(request, "learning/loops_concept.html", _context(request, current_topic="LOOPS", loop_questions=LOOP_QUESTIONS, terms=LOOP_TERMS))
+
+
+def spanning_tree_concept(request):
+    from .loop_content import SPANNING_TREE_QUESTIONS, SPANNING_TREE_TERMS
+    return render(request, "learning/spanning_tree_concept.html", _context(
+        request, current_topic="SPANNING_TREE", spanning_tree_questions=SPANNING_TREE_QUESTIONS,
+        terms=SPANNING_TREE_TERMS,
+    ))
+
+
+def _lacp_public_question(question):
+    return {key: value for key, value in question.items() if key not in {"answer", "answer_map", "right", "wrong", "pair_feedback"}}
+
+
+def _lacp_checkpoint_context(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if not checkpoint:
+        return {"lacp_checkpoint_state": {"started": False}}
+    current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+    item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+    result = checkpoint.get("answers", {}).get(item["id"], {})
+    return {"lacp_checkpoint_state": {
+        "started": True, "current": current, "total": len(LACP_CHECKPOINT_QUESTIONS),
+        "complete": checkpoint.get("complete") is True,
+        "question": _lacp_public_question(item), "result": result,
+    }}
+
+
+def _lacp_checkpoint_response(request):
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        context = _lacp_checkpoint_context(request)
+        html = render_to_string("learning/partials/lacp_checkpoint.html", context, request=request)
+        state = context["lacp_checkpoint_state"]
+        return JsonResponse({"html": html, "complete": state.get("complete", False), "correct": state.get("result", {}).get("correct", False)})
+    return redirect(f"{reverse('learning:lacp_concept')}#lacp-checkpoint")
+
+
+def lacp_concept(request):
+    from .loop_content import SPANNING_TREE_TERMS
+    terms = SPANNING_TREE_TERMS + [
+        ("lacp", "LACP", "Link Aggregation Control Protocol: troca mensagens de controle para negociar e manter uma agregação compatível."),
+        ("lacpdu", "LACPDU", "Mensagem de controle do LACP; não é um frame de dados da aplicação."),
+        ("lag", "LAG / Port-channel", "Grupo lógico formado por enlaces físicos que foram agregados com sucesso."),
+        ("member-link", "Membro", "Um enlace físico que participa do grupo de agregação quando está disponível e compatível."),
+        ("active-passive", "Active / Passive", "Active inicia a negociação LACP; Passive pode responder. Passive + Passive não inicia a negociação."),
+        ("min-links", "min-links", "Quantidade mínima configurada de membros elegíveis necessária para manter o grupo operacional."),
+    ]
+    public_rapid_fire = [_lacp_public_question(item) for item in LACP_RAPID_FIRE]
+    return render(request, "learning/lacp_concept.html", _context(
+        request, current_topic="LACP", lacp_rapid_fire=public_rapid_fire,
+        lacp_checkpoint_state=_lacp_checkpoint_context(request)["lacp_checkpoint_state"], terms=terms,
+    ))
+
+
+@require_POST
+def lacp_rapid_fire_answer(request):
+    from .lacp_content import LACP_RAPID_FIRE
+    item_id = request.POST.get("item", "")
+    item = next((entry for entry in LACP_RAPID_FIRE if entry["id"] == item_id), None)
+    if not item:
+        return JsonResponse({"correct": False, "feedback": "Atividade inválida."}, status=400)
+    if item["kind"] == "association":
+        try:
+            submitted = json.loads(request.POST.get("pairs", "{}"))
+        except (TypeError, json.JSONDecodeError):
+            submitted = {}
+        if not isinstance(submitted, dict) or set(submitted) != set(item["answer_map"]):
+            return JsonResponse({"correct": False, "feedback": "Associe cada cartão antes de conferir."}, status=400)
+        wrong_ids = [key for key, value in item["answer_map"].items() if submitted.get(key) != value]
+        return JsonResponse({"correct": not wrong_ids,
+            "feedback": item["right"] if not wrong_ids else "Confira as associações destacadas e tente novamente.",
+            "wrong_ids": wrong_ids,
+            "pair_feedback": {key: item["pair_feedback"][key] for key in wrong_ids}})
+    if item["kind"] == "mode-prediction":
+        scenario = next((s for s in item["scenarios"] if s["id"] == request.POST.get("scenario")), None)
+        answer = request.POST.get("prediction", "")
+        if not scenario or answer not in {"can-start", "wait"}:
+            return JsonResponse({"correct": False, "feedback": "Escolha uma combinação e sua previsão."}, status=400)
+        expected = "can-start" if "active" in (scenario["mode_a"], scenario["mode_b"]) else "wait"
+        correct = answer == expected
+    else:
+        answer = request.POST.get("answer", "")
+        valid_options = {option[0] for option in item.get("options", [])}
+        if answer not in valid_options:
+            return JsonResponse({"correct": False, "feedback": "Escolha uma opção válida para esta atividade."}, status=400)
+        correct = answer == item["answer"]
+    return JsonResponse({"correct": correct, "feedback": item["right"] if correct else item["wrong"]})
+
+
+@require_POST
+def lacp_checkpoint_start(request):
+    request.session["lacp_checkpoint"] = {"current": 1, "answers": {}, "complete": False}
+    request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_answer(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+        item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+        stored = checkpoint.setdefault("answers", {}).get(item["id"], {})
+        if not stored.get("correct"):
+            answer = request.POST.get("answer", "")
+            valid = {option[0] for option in item["options"]}
+            if answer in valid:
+                correct = answer == item["answer"]
+                stored = {"answer": answer, "correct": correct, "attempts": stored.get("attempts", 0) + 1,
+                          "feedback": item["right"] if correct else item["wrong"]}
+                checkpoint["answers"][item["id"]] = stored
+            else:
+                stored = {**stored, "feedback": "Selecione uma alternativa válida para esta situação."}
+                checkpoint["answers"][item["id"]] = stored
+        request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_next(request):
+    checkpoint = request.session.get("lacp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1, min(len(LACP_CHECKPOINT_QUESTIONS), int(checkpoint.get("current", 1))))
+        item = LACP_CHECKPOINT_QUESTIONS[current - 1]
+        if checkpoint.get("answers", {}).get(item["id"], {}).get("correct"):
+            if current == len(LACP_CHECKPOINT_QUESTIONS):
+                checkpoint["complete"] = True
+            else:
+                checkpoint["current"] = current + 1
+            request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+@require_POST
+def lacp_checkpoint_restart(request):
+    request.session["lacp_checkpoint"] = {"current": 1, "answers": {}, "complete": False}
+    request.session.modified = True
+    return _lacp_checkpoint_response(request)
+
+
+def _lldp_public_question(question):
+    return {key:value for key,value in question.items() if key not in {"answer","answer_map","right","wrong","pair_feedback"}}
+
+
+def _lldp_public_rapid(item):
+    public = _lldp_public_question(item)
+    if "scenarios" in public:
+        public["scenarios"] = [{"id":scenario["id"],"label":scenario["label"]} for scenario in public["scenarios"]]
+    return public
+
+
+def _lldp_checkpoint_context(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if not checkpoint:
+        return {"lldp_checkpoint_state":{"started":False}}
+    current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+    item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+    result = checkpoint.get("answers",{}).get(item["id"],{})
+    return {"lldp_checkpoint_state":{"started":True,"current":current,"total":len(LLDP_CHECKPOINT_QUESTIONS),
+        "complete":checkpoint.get("complete") is True,"question":_lldp_public_question(item),"result":result}}
+
+
+def _lldp_checkpoint_response(request):
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        context = _lldp_checkpoint_context(request)
+        state = context["lldp_checkpoint_state"]
+        return JsonResponse({"html":render_to_string("learning/partials/lldp_checkpoint.html",context,request=request),
+            "complete":state.get("complete",False),"correct":state.get("result",{}).get("correct",False)})
+    return redirect(f"{reverse('learning:lldp_cdp_concept')}#lldp-cdp-checkpoint")
+
+
+def lldp_cdp_concept(request):
+    public_rapid = [_lldp_public_rapid(item) for item in LLDP_RAPID_FIRE]
+    return render(request,"learning/lldp_cdp_concept.html",_context(request,current_topic="LLDP_CDP",
+        lldp_rapid_fire=public_rapid,lldp_checkpoint_state=_lldp_checkpoint_context(request)["lldp_checkpoint_state"],terms=LLDP_TERMS))
+
+
+@require_POST
+def lldp_rapid_fire_answer(request):
+    item_id = request.POST.get("item","")
+    item = next((entry for entry in LLDP_RAPID_FIRE if entry["id"] == item_id),None)
+    if not item:
+        return JsonResponse({"correct":False,"feedback":"Atividade inválida."},status=400)
+    if item["kind"] == "association":
+        try: submitted = json.loads(request.POST.get("pairs","{}"))
+        except (TypeError,json.JSONDecodeError): submitted = {}
+        if not isinstance(submitted,dict) or set(submitted) != set(item["answer_map"]):
+            return JsonResponse({"correct":False,"feedback":"Associe os três campos antes de conferir."},status=400)
+        allowed_targets = {target for target, _label in item["targets"]}
+        if any(value not in allowed_targets for value in submitted.values()):
+            return JsonResponse({"correct":False,"feedback":"Use apenas as funções apresentadas para associar os campos."},status=400)
+        wrong_ids = [key for key,value in item["answer_map"].items() if submitted.get(key) != value]
+        return JsonResponse({"correct":not wrong_ids,"feedback":item["right"] if not wrong_ids else "Revise cada associação indicada e tente outra vez.",
+            "wrong_ids":wrong_ids,"pair_feedback":{key:item["pair_feedback"][key] for key in wrong_ids}})
+    if item["kind"] == "port-mapping":
+        values = {key:request.POST.get(key,"") for key in ("local_device","local_port","remote_device","remote_port")}
+        valid = values["local_device"] in {"admin","core"} and values["remote_device"] in {"admin","core"} and values["local_device"] != values["remote_device"]
+        if not valid or values["local_port"] not in {"Gi0/1","Gi0/24"} or values["remote_port"] not in {"Gi0/1","Gi0/24"}:
+            return JsonResponse({"correct":False,"feedback":"Selecione interfaces existentes nas duas pontas."},status=400)
+        correct = all(values[key] == item[key] for key in values)
+    elif item["kind"] == "compatibility":
+        scenario = next((value for value in item["scenarios"] if value["id"] == request.POST.get("scenario")),None)
+        prediction = request.POST.get("prediction","")
+        if not scenario or prediction not in {"discover","no-discovery"}:
+            return JsonResponse({"correct":False,"feedback":"Escolha o cenário e faça uma previsão válida."},status=400)
+        correct = (prediction == "discover") == scenario["expected"]
+        return JsonResponse({"correct":correct,"feedback":item["right"] if correct else item["wrong"],"revealed":scenario["expected"],"scenario":scenario["id"]})
+    elif item["kind"] == "expiry-timeline":
+        answer = request.POST.get("time","")
+        if answer not in {point[0] for point in item["points"]}:
+            return JsonResponse({"correct":False,"feedback":"Marque um ponto da linha do tempo."},status=400)
+        correct = answer == item["answer"]
+    elif item["kind"] == "topology-choice":
+        answer = request.POST.get("connection","")
+        if answer not in {option[0] for option in item["options"]}:
+            return JsonResponse({"correct":False,"feedback":"Selecione um enlace do desenho."},status=400)
+        correct = answer == item["answer"]
+    else:
+        return JsonResponse({"correct":False,"feedback":"Tipo de atividade não suportado."},status=400)
+    if item["kind"] == "port-mapping":
+        feedback = item["right"] if correct else item["wrong"]
+        return JsonResponse({"correct":correct,"feedback":feedback,"selected":values})
+    return JsonResponse({"correct":correct,"feedback":item["right"] if correct else item["wrong"]})
+
+
+@require_POST
+def lldp_checkpoint_start(request):
+    request.session["lldp_cdp_checkpoint"] = {"current":1,"answers":{},"complete":False}
+    request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_answer(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+        item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+        stored = checkpoint.setdefault("answers",{}).get(item["id"],{})
+        if not stored.get("correct"):
+            answer = request.POST.get("answer","")
+            valid = {option[0] for option in item["options"]}
+            if answer in valid:
+                correct = answer == item["answer"]
+                checkpoint["answers"][item["id"]] = {"answer":answer,"correct":correct,"attempts":stored.get("attempts",0)+1,
+                    "feedback":item["right"] if correct else item["wrong"]}
+            else:
+                checkpoint["answers"][item["id"]] = {**stored,"feedback":"Selecione uma alternativa válida para esta situação."}
+        request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_next(request):
+    checkpoint = request.session.get("lldp_cdp_checkpoint")
+    if checkpoint and not checkpoint.get("complete"):
+        current = max(1,min(len(LLDP_CHECKPOINT_QUESTIONS),int(checkpoint.get("current",1))))
+        item = LLDP_CHECKPOINT_QUESTIONS[current - 1]
+        if checkpoint.get("answers",{}).get(item["id"],{}).get("correct"):
+            if current == len(LLDP_CHECKPOINT_QUESTIONS): checkpoint["complete"] = True
+            else: checkpoint["current"] = current + 1
+            request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
+@require_POST
+def lldp_checkpoint_restart(request):
+    request.session["lldp_cdp_checkpoint"] = {"current":1,"answers":{},"complete":False}
+    request.session.modified = True
+    return _lldp_checkpoint_response(request)
+
+
 def trunk_concept(request):
     return render(request, "learning/trunk_concept.html", _context(request, current_topic="TRUNK", **_trunk_checkpoint_context(request)))
 
@@ -1985,6 +2281,9 @@ def ports_checkpoint_reset(request):
 
 
 _NETWORK_MODULES = {
+    "encapsulation": (encapsulation_content.ACTIVITIES, encapsulation_content.ACTIVITY_MAP,
+                      encapsulation_content.CAPABILITIES, encapsulation_content.MISCONCEPTION_LABELS),
+    "osi": (osi_content.ACTIVITIES, osi_content.ACTIVITY_MAP, osi_content.CAPABILITIES, osi_content.MISCONCEPTION_LABELS),
     "dns": (DNS_ACTIVITIES, DNS_ACTIVITY_MAP, DNS_CAPABILITIES, DNS_MISCONCEPTION_LABELS),
     "dhcp": (DHCP_ACTIVITIES, DHCP_ACTIVITY_MAP, DHCP_CAPABILITIES, DHCP_MISCONCEPTION_LABELS),
 }
@@ -2038,6 +2337,47 @@ def dns_concept(request):
     return render(request, "learning/dns_concept.html", _context(request, current_topic="DNS", **_network_context(request, "dns")))
 
 
+def osi_concept(request):
+    return render(request, "learning/osi_concept.html", _context(
+        request, current_topic="OSI", groups=osi_content.MODELS, steps=osi_content.STEPS,
+        evidence=osi_content.EVIDENCE, **_network_context(request, "osi"),
+    ))
+
+
+@require_POST
+def osi_checkpoint(request, action):
+    return _radio_checkpoint(request, action, "osi")
+
+
+def encapsulation_concept(request):
+    return render(request, "learning/encapsulation_concept.html", _context(
+        request, current_topic="ENCAPSULATION", layers=encapsulation_content.LAYERS,
+        analogy=encapsulation_content.ANALOGY, associations=encapsulation_content.ASSOCIATIONS,
+        association_options=encapsulation_content.ASSOCIATION_OPTIONS, rapid_fire=encapsulation_content.RAPID_FIRE,
+        walkthrough=encapsulation_content.WALKTHROUGH, path=encapsulation_content.PATH,
+        frames=encapsulation_content.FRAMES, predictions=encapsulation_content.PREDICTIONS,
+        **_network_context(request, "encapsulation"),
+    ))
+
+
+@require_POST
+def encapsulation_checkpoint(request, action):
+    return _radio_checkpoint(request, action, "encapsulation")
+
+
+def _radio_checkpoint(request, action, kind):
+    if action == "responder":
+        answer = request.POST.get("conclusao")
+        return _network_answer(request, kind, {"conclusao": answer} if answer else {})
+    handlers = {
+        "iniciar": _network_start, "avancar": _network_next,
+        "pista": _network_hint, "rever": _network_reset, "refazer": _network_start,
+    }
+    if action not in handlers:
+        raise Http404
+    return handlers[action](request, kind)
+
+
 def dhcp_concept(request):
     return render(request, "learning/dhcp_concept.html", _context(request, current_topic="DHCP", **_network_context(request, "dhcp")))
 
@@ -2047,7 +2387,7 @@ def _network_start(request, kind):
     return _network_response(request, kind)
 
 
-def _network_answer(request, kind):
+def _network_answer(request, kind, decoded=None):
     checkpoint = request.session.get(f"{kind}_checkpoint")
     if not checkpoint or checkpoint.get("complete"):
         return _network_response(request, kind)
@@ -2055,13 +2395,15 @@ def _network_answer(request, kind):
     stored = checkpoint["answers"].get(item["id"])
     if not (stored and stored.get("complete")):
         stored = stored or _initial_answer()
-        decoded = _decode_payload(request.POST.get("answer_payload"), dict)
+        if decoded is None:
+            decoded = _decode_payload(request.POST.get("answer_payload"), dict)
         raw = json.dumps({key: value.strip().lower() if isinstance(value, str) else value for key, value in decoded.items()}) if decoded else None
         stored, error = _submit_mapping(item, stored, raw)
         if error:
             stored["ui_error"] = error
         if not stored.get("complete") and stored.get("attempt_count", 0) >= 2:
-            stored["last_feedback"] = item["wrong_feedback"]
+            if kind not in {"osi", "encapsulation"}:
+                stored["last_feedback"] = item["wrong_feedback"]
             stored["hint_level"] = max(1, stored.get("hint_level", 0))
         if stored.get("complete"):
             stored.pop("ui_error", None)
@@ -2136,7 +2478,7 @@ def dhcp_checkpoint_reset(request): return _network_reset(request, "dhcp")
 
 def _trunk_checkpoint_context(request):
     checkpoint = request.session.get("trunk_checkpoint")
-    context = {"trunk_checkpoint_started": bool(checkpoint)}
+    context = {"trunk_checkpoint_started": bool(checkpoint), "trunk_checkpoint_total": len(TRUNK_ACTIVITIES)}
     if not checkpoint:
         return context
     answers = checkpoint.get("answers", {})
@@ -2147,11 +2489,15 @@ def _trunk_checkpoint_context(request):
             for code in answer.get("misconception_codes", []):
                 if code not in codes:
                     codes.append(code)
+        context.update({
+            "trunk_checkpoint_solved": checkpoint["current"],
+            "trunk_checkpoint_has_extension": checkpoint["current"] == TRUNK_ORIGINAL_ACTIVITY_COUNT,
+        })
         context.update({"trunk_checkpoint_complete": True, "trunk_checkpoint_immediate": result_types.count("immediate"), "trunk_checkpoint_guided": result_types.count("guided"), "trunk_checkpoint_capabilities": TRUNK_CAPABILITIES, "trunk_checkpoint_misconceptions": [TRUNK_MISCONCEPTION_LABELS[code] for code in codes if code in TRUNK_MISCONCEPTION_LABELS]})
     else:
         item = TRUNK_ACTIVITY_MAP[str(checkpoint.get("current", 1))]
         stored = answers.get(item["id"])
-        context.update({"trunk_checkpoint_activity": item, "trunk_checkpoint_result": stored, "trunk_checkpoint_total": len(TRUNK_ACTIVITIES), "trunk_checkpoint_hint_text": item.get("hints", [])[min(stored.get("hint_level", 0), len(item.get("hints", []))) - 1] if stored and stored.get("hint_level") and item.get("hints") else None, "trunk_checkpoint_builder_initial": stored.get("last_payload", {}) if stored and stored.get("complete") else {}})
+        context.update({"trunk_checkpoint_activity": item, "trunk_checkpoint_result": stored, "trunk_checkpoint_hint_text": item.get("hints", [])[min(stored.get("hint_level", 0), len(item.get("hints", []))) - 1] if stored and stored.get("hint_level") and item.get("hints") else None, "trunk_checkpoint_builder_initial": stored.get("last_payload", {}) if stored and stored.get("complete") else {}})
     return context
 
 
@@ -2198,7 +2544,12 @@ def trunk_checkpoint_answer(request):
 @require_POST
 def trunk_checkpoint_next(request):
     checkpoint = request.session.get("trunk_checkpoint")
-    if not checkpoint or checkpoint.get("complete"):
+    if not checkpoint:
+        return _trunk_checkpoint_response(request)
+    if checkpoint.get("complete"):
+        if request.POST.get("continue_extension") == "1" and checkpoint["current"] == TRUNK_ORIGINAL_ACTIVITY_COUNT:
+            checkpoint.update(current=TRUNK_ORIGINAL_ACTIVITY_COUNT + 1, complete=False)
+            request.session.modified = True
         return _trunk_checkpoint_response(request)
     item = TRUNK_ACTIVITY_MAP[str(checkpoint["current"])]
     if not checkpoint["answers"].get(item["id"], {}).get("complete"):

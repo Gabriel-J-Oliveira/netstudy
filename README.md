@@ -4,6 +4,8 @@ NetStudy é um aplicativo didático, em português, para estudar fundamentos de 
 
 **Este README é um mapa do código atual.** Ao assumir uma tarefa, confira também a view, o template, os partials, o CSS/JS e os testes do módulo afetado. Cada aula tem demonstrações próprias; o laboratório integrado é uma bancada independente e não compartilha o estado dessas demonstrações.
 
+**Leitura obrigatória para novos conteúdos:** antes de planejar, implementar ou homologar uma aula, leia [`docs/PLANEJAMENTO_PEDAGOGICO_GERAL.md`](docs/PLANEJAMENTO_PEDAGOGICO_GERAL.md), além desta documentação e das instruções do módulo. O documento registra a metodologia pedagógica, o processo aprovado, os componentes reutilizáveis, os critérios de homologação e o roadmap.
+
 ## Contexto para planejamento em outro chat
 
 Este arquivo foi preparado para ser compartilhado isoladamente com um assistente de planejamento. Ele descreve a base avançada da branch `feature/lista-1-l2-02`, **não** a `main` antiga. As branches abaixo formam uma linha de desenvolvimento; uma branch publicada não significa que seu trabalho já foi integrado à `main`. Confirme sempre a branch, o commit e o código atual antes de propor implementação.
@@ -24,13 +26,15 @@ A ancestralidade é `main` → `recovery/netstudy-advanced` → `feature/jornada
 
 | Entrada do aluno | O que já funciona | Limite importante |
 |---|---|---|
-| **Aprender** (`/aprender/`) | 16 módulos em sequência, demonstrações próprias e checkpoints de 10 situações por módulo. | Estado de checkpoint na sessão Django; não é histórico permanente de domínio. |
-| **Praticar** (`/praticar/`) | Nove famílias gerativas da bancada, atividades ARP/MAC, Rapid Fire ARP, L2-02 da Lista 1 e acesso a quatro missões GNS3. | As demais atividades das listas e a experiência multidisciplinar ainda não estão implementadas. |
+| **Aprender** (`/aprender/`) | 22 aulas em uma trilha numerada, demonstrações e checkpoints contextuais. | O progresso exibido vem do checkpoint da sessão atual. |
+| **Praticar** (`/praticar/`) | Nove famílias da bancada, 16 patterns conceituais novos, oito patterns diagnósticos de lista, atividades ARP/MAC, Rapid Fire ARP, L2-02 e acesso a quatro missões GNS3. | Ainda não há quatro listas oficiais completas nem tentativa multidisciplinar contínua pelo Orchestrator. |
 | **Laboratório** (`/laboratorio/`) | Bancada livre, presets, cenários pessoais, equipamentos/perfis, terminais e simulações; exercícios guiados usam a **mesma** bancada. | O simulador é didático e finito, não uma emulação completa de Packet Tracer/GNS3 ou de fabricantes. |
 
-**Lista 1, primeiro incremento:** `/praticar/camada-2/uma-saida-ou-varias/` oferece L2-02, três previsões curtas sobre Destination MAC, tabela MAC, portas de saída e aceitação pelos hosts. `learning/l2_practice.py` calcula e avalia as respostas sem depender da bancada ou das sessões dos checkpoints. O contrato de resposta v1 contém `classification`, `lookup`, `action`, `egress[]`, `received[]` e `accepted[]`. A chave de sessão Django `netstudy_l2_02_v1` guarda apenas `schema_version: 1` e IDs dos cenários verificados corretamente; não guarda gabaritos nem estados do simulador. É progresso desta atividade na sessão, não conclusão da lista, nem histórico permanente ou sincronizado. Os três cenários são fixos nesta versão; não há gerador de variações. Uma lista futura ou Attempt v2 poderá referenciar esse resultado verificado por `activityId`/versão, sem adaptar respostas curtas ao Attempt Schema v1 da bancada.
+**Lista 1, primeiro incremento:** `/praticar/camada-2/uma-saida-ou-varias/` oferece L2-02, três previsões curtas sobre Destination MAC, tabela MAC, portas de saída e aceitação pelos hosts. `learning/l2_practice.py` calcula e avalia as respostas sem depender da bancada ou das sessões dos checkpoints. O contrato de resposta v1 contém `classification`, `lookup`, `action`, `egress[]`, `received[]` e `accepted[]`. A chave de sessão Django `netstudy_l2_02_v1` guarda apenas `schema_version: 1` e IDs dos cenários verificados corretamente; não guarda gabaritos nem estados do simulador. É progresso desta atividade na sessão, não conclusão da lista, nem histórico permanente ou sincronizado. Os três cenários são fixos nesta versão; L2-02 ainda não está incluído como pattern gerativo nas listas EXL-02.
 
 **Jornada sugerida:** conteúdo → checkpoint → exercício contextual em Praticar → investigar/configurar/testar na bancada → voltar à lista → aprofundamento manual no GNS3. Esses passos são sugestões de navegação, não bloqueios de progresso. O exercício guiado apresenta problema e objetivo compactos, mantém a topologia em destaque e recolhe detalhes avançados; a bancada livre preserva o catálogo. A vista aceita zoom de 85% a 160%, deslocamento com o botão do meio e alternativa por teclado. O painel do equipamento acompanha a vista; sua rolagem interna não aciona o zoom.
+
+**Demonstração de Loops de Rede:** `templates/learning/loops_concept.html` apresenta a cena em SVG local, incluindo topologia, mensagens nos equipamentos e percurso dos frames. `static/js/loops-concept.js` usa JavaScript nativo e seis estados didáticos finitos; SVG `animateMotion` e CSS controlam o movimento, sem GSAP, D3 ou biblioteca de gráficos. A animação só começa por ação do aluno, tem pausa, velocidade, avanço, limite ilustrativo de 48 frames e recuperação por desconexão. `prefers-reduced-motion` desativa reprodução e efeitos contínuos. Contadores, filas, descartes e uso do enlace são evidências visuais do modelo, não resultados do simulador integrado nem medições reais.
 
 **Contratos e responsabilidades que devem ser preservados:**
 
@@ -73,26 +77,15 @@ O script aplica as migrations, define DJANGO_ALLOWED_HOSTS para esse IP enquanto
 
 ## Mapa do produto
 
-A página inicial (`/`) apresenta Aprender, Praticar e Laboratório; `/aprender/` apresenta os **16 módulos**, na ordem abaixo. Todos têm um checkpoint de **10 situações**, definido em `learning/<tema>_checkpoint.py`. O conteúdo, o laboratório da aula e o checkpoint são partes distintas.
+A página inicial e `/aprender/` mostram a mesma trilha de 22 aulas, desde Modelo OSI e TCP/IP até DNS. Encapsulamento e Desencapsulamento de Dados ocupa a posição 02, em Fundamentos de redes; Loops de Rede e Broadcast Storm, Spanning Tree — STP, RSTP e MSTP, LACP e Link Aggregation e LLDP/CDP vêm após Trunk + 802.1Q e antes de Default Gateway. `learning/curriculum.py` define a ordem, o identificador, as rotas, os objetivos e os pré-requisitos. Home, barra lateral e transições calculam a posição e as aulas vizinhas a partir desse catálogo. A recomendação no catálogo usa o primeiro checkpoint ainda não concluído na sessão. Todas as aulas estão acessíveis diretamente.
 
-| # | Módulo | URL | Interação ou foco |
-|---|---|---|---|
-| 1 | ARP | /arp/conceito/ | Request/Reply, cache e terminal; há atividades tradicionais e Rapid Fire à parte. |
-| 2 | MAC Address | /mac/ | Endereço MAC, exercícios e checkpoint. |
-| 3 | Frame Ethernet | /frame/ | Campos, montagem e inspeção do frame; integração com ARP. |
-| 4 | Switch Ethernet | /switch/ | Aprendizado MAC, tabela MAC e encaminhamento. |
-| 5 | Unicast × Broadcast | /unicast-broadcast/ | Unicast conhecido, broadcast e unknown unicast. |
-| 6 | VLAN | /vlan/ | Separação lógica, portas Access e limite do broadcast. |
-| 7 | Trunk + 802.1Q | /trunk-8021q/ | VLANs no mesmo enlace, percurso do frame e Allowed VLANs. |
-| 8 | IPv4 + Sub-rede | /ipv4-subnet/ | Máscara, prefixo e decisão local/remoto. |
-| 9 | Default Gateway + Next Hop | /default-gateway/ | Primeira entrega local e ARP do próximo salto. |
-| 10 | Tabela de Rotas + Escolha de Caminho | /tabela-de-rotas/ | Correspondência de prefixos e escolha manual da rota mais específica. |
-| 11 | Inter-VLAN Routing | /inter-vlan-routing/ | Dois frames ligados por uma função de Camada 3. |
-| 12 | ICMP + Ping + Traceroute | /icmp-ping-traceroute/ | Echo Request/Reply e sondas com TTL crescente. |
-| 13 | TCP × UDP | /tcp-udp/ | Comparação dos serviços de transporte. |
-| 14 | Portas + Cliente/Servidor | /portas-cliente-servidor/ | Entrega ao endpoint e resposta do servidor. |
-| 15 | DNS + Resolução de Nomes | /dns-resolucao-nomes/ | Consulta de nomes, laboratório e evidências. |
-| 16 | DHCP + Configuração Dinâmica | /dhcp-configuracao-dinamica/ | DORA e configuração recebida. |
+Cada módulo mantém seu checkpoint de 10 situações em `learning/<tema>_checkpoint.py` (OSI e Encapsulamento usam seus módulos `*_content.py`). MAC e Frame apresentam a descoberta do MAC como prévia opcional. Os exercícios que usam termos posteriores trazem a regra necessária no enunciado ou no painel. IPv4 ensina primeiro a decisão local/remoto e a aula de ARP retoma os exemplos de MAC, frame, broadcast e IPv4.
+
+**Loops de Rede e Broadcast Storm** preserva a URL `/loops-de-rede/`, sua demonstração visual e as nove questões de loop/storm. A nova aula **Spanning Tree — STP, RSTP e MSTP** vem imediatamente depois em `/spanning-tree/`. O painel STP clássico aprovado foi movido sem reconstruir sua topologia e continua usando o modelo determinístico `static/js/loops-stp-model.js` (limite de 32 iterações) e a interface `static/js/loops-stp-concept.js`. A nova página acrescenta comparação manual STP/RSTP, árvores MSTI calculadas pelo mesmo modelo de spanning tree, cenas Edge/BPDU Guard/Root Guard/Loop Guard e checkpoint próprio. Os relógios comparativos são didáticos, não garantias de convergência; nomenclaturas como `err-disabled`, `root-inconsistent` e `loop-inconsistent` são identificadas como representação Cisco ou dependente de fabricante. Checkpoints das duas páginas têm IDs e conteúdos separados; são interações no navegador e não criam persistência de respostas.
+
+**LACP e Link Aggregation** ocupa a aula 13 em `/lacp-link-aggregation/`, logo após Spanning Tree e antes de Default Gateway. `static/js/lacp-model.js` é um modelo didático puro e limitado a dois membros e 16 fluxos visíveis; `static/js/lacp-concept.js` controla as demonstrações manuais; `learning/lacp_content.py` define cinco interações Rapid Fire e oito situações do checkpoint, avaliadas pelas views Django com progresso na sessão. A página diferencia agregação lógica, negociação LACP e distribuição por fluxo; números de capacidade são nominais por direção e não garantem throughput. A distribuição apresentada é determinística para ensino, não reproduz hash de fabricantes, e esta aula não altera o simulador da bancada nem o Attempt Engine.
+
+**LLDP e CDP — Descoberta de vizinhos** ocupa a aula 14 em `/lldp-cdp/`, imediatamente após LACP. `static/js/lldp-model.js` mantém um modelo determinístico local de cinco equipamentos e quatro enlaces; `static/js/lldp-concept.js` apresenta anúncios, tabelas locais, compatibilidade, direção Tx/Rx, validade por TTL e reconstrução de um mapa. `learning/lldp_content.py` contém cinco interações Rapid Fire e oito situações do checkpoint, com progresso em sessão e avaliação nas views Django. A página não consulta dispositivos reais: os anúncios, tempos e topologia são uma demonstração didática; a descoberta é limitada a vizinhos diretamente conectados e LLDP/CDP não substituem inventário global.
 
 Além da trilha, **/praticar/** reúne os exercícios e **/laboratorio/** abre a bancada integrada editável descrita adiante. As três entradas principais são Aprender, Praticar e Laboratório; a navegação entre aulas aparece nas próprias páginas. ARP tem ainda o fluxo de atividades em learning/exercises.py e Rapid Fire de 12 itens em learning/content.py; MAC tem atividades em learning/mac_exercises.py.
 
@@ -298,6 +291,7 @@ No Windows com .venv preparado:
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py test
 node static/js/activity-orchestrator.test.js
+node static/js/loops-stp-model.test.js
 node static/js/integrated-lab-model.test.js
 node static/js/integrated-lab-profiles.test.js
 node static/js/integrated-lab-terminal.test.js
@@ -317,6 +311,7 @@ node static/js/integrated-lab-presets.test.js
 node static/js/integrated-lab-exercise-engine.test.js
 node static/js/integrated-lab-attempts.test.js
 node static/js/practice-attempts.test.js
+node static/js/exercise-lists.test.js
 node static/js/integrated-lab-operational.test.js
 node static/js/integrated-lab-dynamic.test.js
 node --check static/js/activity-orchestrator.js
@@ -340,3 +335,13 @@ git diff --check
 ~~~
 
 Os testes Django cobrem páginas, endpoints, checkpoints e L2-02. Os testes Node cobrem o contrato do Orchestrator, o modelo, o simulador e o round-trip/isolamento/rejeições do Scenario Schema v1. O CI executa um conjunto explícito dessas verificações em Linux com Python 3.11 e Node 22; o commit `9b05fb6` acrescenta o teste do Orchestrator e a sintaxe dos scripts novos. Para mudanças visuais ou de interação, confira também a página no navegador em desktop e largura móvel (360 px é uma referência usada no projeto). Este mapa não substitui a inspeção do código nem a validação do comportamento alterado.
+
+## Listas gerativas — EXL-01/EXL-02
+
+Homologação EXL-02A: generator conceitual v1 permanece compatível e novas definições usam v2. O parecer atual é **NO-GO para EXL-03** até concluir no navegador a lista conceitual de 20 itens, a lista combinada de 10 e os fluxos completos de continuidade e acessibilidade. Consulte [EXL-02A Homologação](docs/EXL_02A_HOMOLOGACAO.md), [arquitetura](docs/EXERCISE_LISTS_ARCHITECTURE.md) e [cobertura](docs/EXERCISE_LISTS_COVERAGE.md).
+
+Em `/praticar/`, “Montar minha lista” compõe 8 patterns diagnósticos das famílias existentes da bancada e 16 patterns conceituais/visuais independentes. A lista pode ter 10, 20, 30 ou 50 atividades e modalidade conceitual, diagnóstica ou combinada. Há interações de cálculo, classificação, associação, interpretação de terminal/topologia e ordenação. A prévia explica a cobertura e combinações compostas requeridas; temas sem avaliação gerativa não são incluídos sem seleção.
+
+List Attempt v2 usa `netstudy:exercise-lists:v2`, separado de Meus Cenários e de Attempt v1. O leitor migra envelopes v1 em memória e preserva a cópia legada e a versão original do compositor. Patterns diagnósticos referenciam tentativas Attempt v1 na mesma bancada; os conceituais persistem respostas e feedback avaliados com a seed e versão originais. A interface mostra capacidade do limite de 100 tentativas, protege as ativas, permite descartar órfãs antigas e arquivar resultados concluídos vinculados. Uma tentativa em falta pode ser reconstruída com a mesma seed/versão, sem presumir conclusão.
+
+O EXL-02 amplia a prática, mas não conclui as listas oficiais 1–4 nem o EXL-01 completo. L2-02 continua uma atividade separada; não há Orchestrator multidisciplinar, geração de 40 patterns, GNS3 associado a tentativas ou contas/sincronização. Consulte [`docs/EXERCISE_LISTS_ARCHITECTURE.md`](docs/EXERCISE_LISTS_ARCHITECTURE.md) e [`docs/EXERCISE_LISTS_COVERAGE.md`](docs/EXERCISE_LISTS_COVERAGE.md) para contratos, cobertura e lacunas. Teste Node: `node static/js/exercise-lists.test.js`.

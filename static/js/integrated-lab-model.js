@@ -112,6 +112,15 @@
     }
     return {state: {...state, devices: {...state.devices, [id]: {...state.devices[id], config}}}};
   }
+  function configureField(state,id,key,value){
+    const device=state.devices[id];if(!device)return{error:"Equipamento desconhecido."};
+    if(device.type==="pc"&&["ip","mask","gateway","mac"].includes(key))return configure(state,id,{[key]:String(value??"").trim()});
+    if(device.type==="switch"&&device.interfaces.includes(key)&&state.interfaces[key]?.mode==="access"){
+      const vlan=Number(value);if(!Number.isInteger(vlan)||vlan<1||vlan>4094)return{error:"VLAN Access inválida."};
+      return configure(state,id,{vlans:{[key]:vlan}});
+    }
+    return{error:"Campo de configuração não pertence a este equipamento."};
+  }
   function validStaticRoute(route) {
     if (!record(route)) return false;
     try { keys(route, ["destination", "mask", "nextHop"], [], "Rota estática"); } catch (_) { return false; }
@@ -449,7 +458,7 @@
     return scenario;
   }
   return {PC_IDS, SWITCH_IDS, ROUTER_IDS, DEVICE_IDS, INTERFACES, SCENARIO_VERSION,
-    create, position, configure, setInterfaceMode, connect, disconnect, adapt, adaptForPing, eventTargets, connectionId,
+    create, position, configure, configureField, setInterfaceMode, connect, disconnect, adapt, adaptForPing, eventTargets, connectionId,
     exportScenario, importScenario, createEmpty, addDevice, renameDevice, removeDevice, setProfile, interfaceName,
     setStaticRoute, removeStaticRoute, setNat, setHostServices};
 });

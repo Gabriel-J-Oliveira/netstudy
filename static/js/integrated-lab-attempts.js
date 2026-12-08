@@ -14,6 +14,16 @@
   const GENERATOR_VERSION = "1";
   const LIMITS = Object.freeze({attempts: 100, checks: 40, commands: 100, evidence: 40, answers: 40, terminalHistory: 50, terminalOutput: 40});
   const copy = value => JSON.parse(JSON.stringify(value));
+  function uuid(cryptoApi = root.crypto) {
+    if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (typeof cryptoApi?.getRandomValues === "function") cryptoApi.getRandomValues(bytes);
+    else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
   const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const text = (value, max = 512) => typeof value === "string" && value.length <= max;
   const iso = value => typeof value === "string" && !Number.isNaN(Date.parse(value));
@@ -102,10 +112,7 @@
     if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function" ||
         typeof storage.removeItem !== "function") throw new TypeError("Armazenamento local indisponível.");
     const now = options.now || (() => new Date().toISOString());
-    const idFactory = options.idFactory || (() => {
-      if (typeof root.crypto?.randomUUID !== "function") throw new Error("Gerador seguro de IDs indisponível.");
-      return root.crypto.randomUUID();
-    });
+    const idFactory = options.idFactory || (() => uuid());
     function read() {
       let raw;
       try { raw = storage.getItem(KEY); }
@@ -203,10 +210,15 @@
       return replace(id, item => ({...item, currentScenario: copy(item.initialScenario), status: "in_progress",
         startedAt: now(), updatedAt: now(), completedAt: null, progress: emptyProgress(), checks: []}));
     }
-    function discard(id) { const items = read(); const index = find(items, id); items.splice(index, 1); write(items); }
+    function capacity() { const items = list(); return {limit: LIMITS.attempts, used: items.length, available: Math.max(0, LIMITS.attempts - items.length), attempts: items}; }
+    function discard(id) { const items = read(); const index = find(items, id);
+      if (items[index].status === "in_progress") throw new Error("Tentativa em andamento protegida; conclua, reinicie ou mantenha seus dados antes de gerenciar a capacidade.");
+      items.splice(index, 1); write(items); }
     function newVariation(id, seed) { const old = get(id); if (String(seed) === old.seed) throw new TypeError("A nova seed deve ser diferente.");
       return createAttempt(old.exerciseId, seed, old.difficulty, old.mode); }
-    return Object.freeze({list, get, createAttempt, resume, begin, update, verify, recordCommand, restart, discard, newVariation});
+    return Object.freeze({list, get, createAttempt, resume, begin, update, verify, recordCommand, restart, capacity, discard, newVariation});
   }
-  return Object.freeze({KEY, SCHEMA_VERSION, GENERATOR_VERSION, LIMITS, create});
+  const api = {KEY, SCHEMA_VERSION, GENERATOR_VERSION, LIMITS, create};
+  if (typeof module === "object" && module.exports) api._uuidForTests = uuid;
+  return Object.freeze(api);
 });

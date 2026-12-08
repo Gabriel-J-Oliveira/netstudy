@@ -22,7 +22,7 @@ test("practice starts, resumes, restarts and discards attempts without changing 
   const callbacks = {};
   const elements = Object.fromEntries([
     "[data-practice-status]", "[data-practice-actions]", "[data-practice-other-attempts]",
-    "[data-practice-continue]", "[data-practice-restart]"
+    "[data-practice-continue]", "[data-practice-restart]", "[data-practice-discard]"
   ].map(key => [key, {hidden: true, replaceChildren() { this.children = []; }, append(item) { this.children.push(item); }}]));
   elements["[data-practice-actions]"].querySelector = key => elements[key];
   elements["[data-practice-actions]"].querySelectorAll = () => [

@@ -1,0 +1,159 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102b43">
+  <title>Living Network · NetStudy Game Design Lab</title>
+  <link rel="stylesheet" href="{% static 'css/living-network.css' %}?v=ln01-6">
+</head>
+<body>
+  <div class="ln-app art-living-world" data-ln-app>
+    <header class="ln-topbar">
+      <a class="ln-brand" href="{% url 'learning:home' %}" aria-label="NetStudy, voltar aos conteúdos">
+        <span class="ln-brand-mark" aria-hidden="true">N</span><span>NETSTUDY <small>· GAME DESIGN LAB</small></span>
+      </a>
+      <div class="ln-top-actions">
+        <span class="prototype-label"><span aria-hidden="true">●</span> PROTÓTIPO LOCAL</span>
+        <button class="icon-button" type="button" data-ln-settings-toggle aria-expanded="false" aria-controls="lnSettings">Ajustes de teste</button>
+      </div>
+    </header>
+
+    <aside class="ln-rail" aria-label="Navegação experimental">
+      <nav class="ln-main-nav" aria-label="Telas do Game Design Lab">
+        <button type="button" data-ln-screen="universe" aria-current="page"><span aria-hidden="true">◈</span><span>Meu universo</span></button>
+        <button type="button" data-ln-screen="journey"><span aria-hidden="true">⌁</span><span>Minha jornada</span></button>
+        <button type="button" data-ln-screen="learning"><span aria-hidden="true">✳</span><span>Aprender</span></button>
+        <button type="button" data-ln-screen="inventory"><span aria-hidden="true">▣</span><span>Inventário</span></button>
+        <button type="button" data-ln-screen="missions"><span aria-hidden="true">↗</span><span>Missões</span></button>
+      </nav>
+      <a class="ln-library-link" href="{% url 'learning:learn' %}">Biblioteca NetStudy <span aria-hidden="true">↗</span></a>
+      <div class="rail-note">Uma experiência de aprendizagem em teste.</div>
+    </aside>
+
+    <main class="ln-main">
+      <div class="ln-live" role="status" aria-live="polite" aria-atomic="true" data-ln-live></div>
+
+      <section class="ln-screen is-active" data-ln-view="universe" aria-labelledby="universeTitle">
+        <div class="screen-kicker"><span>01 / MEU UNIVERSO</span><span data-world-status>REDE EM FORMAÇÃO</span></div>
+        <div class="universe-heading">
+          <div><p class="eyebrow">MINHA PRIMEIRA REDE · VISÃO DEMONSTRATIVA</p><h1 id="universeTitle">Tudo começa quando dois pontos se encontram.</h1><p class="lede">Um computador chama. O outro responde. Aos poucos, essa conexão vira uma rede que você entende e pode explicar.</p></div>
+          <div class="art-picker" role="group" aria-label="Direção artística">
+            <span>OLHAR A REDE COMO</span>
+            <button type="button" data-ln-art="living-world" aria-pressed="true">Living World</button>
+            <button type="button" data-ln-art="digital-frontier" aria-pressed="false">Digital Frontier</button>
+            <button type="button" data-ln-art="network-odyssey" aria-pressed="false">Network Odyssey</button>
+          </div>
+        </div>
+
+        <div class="world-layout">
+          <section class="world-card" aria-label="Infraestrutura em construção">
+            <div class="scene-toolbar"><div><span class="live-dot"></span><strong data-world-scene-title>Uma pequena rede começa a respirar</strong></div><span data-world-state-count>2 computadores · 1 switch</span></div>
+            <div class="world-scene" data-world-scene role="img" aria-label="Dois computadores conectados a um switch">
+              <svg viewBox="0 0 900 470" aria-hidden="true" focusable="false" data-world-svg></svg>
+            </div>
+            <div class="scene-legend"><span><i class="legend-cable"></i> Conexão ativa</span><span><i class="legend-packet"></i> Pacote de demonstração</span><span class="world-caption" data-world-caption>Uma conexão local. Um primeiro caminho.</span></div>
+          </section>
+
+          <aside class="campaign-card">
+            <div class="campaign-top"><span class="eyebrow">CAMPANHA · MINHA PRIMEIRA REDE</span><span class="demo-stamp">DEMO</span></div>
+            <div class="campaign-score"><strong data-campaign-count>6</strong><span>de 8 marcos<br>demonstrativos</span></div>
+            <div class="progress-track" role="progressbar" aria-label="Marcos demonstrativos da campanha" aria-valuemin="0" aria-valuemax="8" aria-valuenow="6" data-campaign-progress><span></span></div>
+            <p class="next-label">PRÓXIMA MISSÃO</p><h2 data-next-mission-title>Descobrindo os vizinhos</h2><p data-next-mission-copy>PC-A conhece o IPv4 de PC-B. Falta descobrir qual MAC pode receber o frame local.</p>
+            <button class="primary-button" type="button" data-ln-go="learning">Continuar missão <span aria-hidden="true">→</span></button>
+            <div class="skill-strip"><span>NA SUA MOCHILA</span><div data-world-skills></div></div>
+            <div class="world-shortcuts"><button type="button" data-ln-go="journey">Ver jornada</button><button type="button" data-ln-go="inventory">Inventário</button></div>
+          </aside>
+        </div>
+
+        <section class="world-evolution" aria-labelledby="evolutionTitle">
+          <div class="section-title-line"><div><p class="eyebrow">A REDE MUDA COM VOCÊ</p><h2 id="evolutionTitle">Veja três momentos do mesmo universo</h2></div><p>Estados ilustrativos: a cena muda; nenhum progresso das aulas é alterado.</p></div>
+          <div class="evolution-options" role="group" aria-label="Estado demonstrativo da infraestrutura">
+            <button type="button" data-ln-infra="first-link" aria-pressed="false"><span>01</span><strong>Primeira conexão</strong><small>Dois computadores encontram um caminho.</small></button>
+            <button type="button" data-ln-infra="switch-network" aria-pressed="true"><span>02</span><strong>Pequena rede</strong><small>O switch reúne os caminhos locais.</small></button>
+            <button type="button" data-ln-infra="expanding-office" aria-pressed="false"><span>03</span><strong>Escritório em expansão</strong><small>Mais áreas aparecem no horizonte.</small></button>
+          </div>
+        </section>
+      </section>
+
+      <section class="ln-screen" data-ln-view="journey" aria-labelledby="journeyTitle" hidden>
+        <div class="screen-kicker"><span>02 / MAPA DE PROGRESSÃO</span><span>MINHA PRIMEIRA REDE</span></div>
+        <header class="screen-heading"><p class="eyebrow">UMA IDEIA LEVA À PRÓXIMA</p><h1 id="journeyTitle">Cada descoberta abre um novo caminho.</h1><p class="lede">Missões concluídas, atual e demonstrativamente disponíveis. O estado desta campanha é uma prévia, não o histórico real das aulas.</p></header>
+        <section class="journey-map-card" aria-label="Mapa da campanha Minha primeira rede">
+          <div class="journey-map" data-journey-map>
+            <svg viewBox="0 0 900 520" aria-hidden="true" focusable="false"><path class="journey-path journey-path-back" d="M130 90 C245 90 230 190 340 190 S445 80 535 120 S660 220 770 195 S720 340 580 345 S420 420 300 405 S180 335 130 450"/><path class="journey-path journey-path-progress" data-journey-progress-path d="M130 90 C245 90 230 190 340 190 S445 80 535 120"/></svg>
+            <div class="journey-nodes" data-journey-nodes></div>
+          </div>
+          <aside class="mission-peek" data-mission-peek aria-live="polite"><p class="eyebrow">MISSÃO SELECIONADA</p><h2>Descobrindo os vizinhos</h2><p>Resolva uma pergunta local para continuar a jornada.</p><button class="primary-button" type="button" data-ln-go="learning">Abrir missão <span aria-hidden="true">→</span></button></aside>
+        </section>
+        <div class="journey-key"><span><i class="key-complete"></i>Explorado na demonstração</span><span><i class="key-current"></i>Próxima missão</span><span><i class="key-locked"></i>Mais adiante</span><span>Último marco: <strong>Desafio integrado final</strong></span></div>
+      </section>
+
+      <section class="ln-screen" data-ln-view="learning" aria-labelledby="learningTitle" hidden>
+        <div class="screen-kicker"><span>03 / MICROMISSÃO · ARP</span><span>QUEM ESTÁ DO OUTRO LADO?</span></div>
+        <header class="mission-header"><div><p class="eyebrow">DESCOBRIR → COMPREENDER → EXPERIMENTAR → PRATICAR</p><h1 id="learningTitle">Quem está do outro lado?</h1><p class="lede">PC-A conhece o IPv4 de PC-B. Para enviar um frame Ethernet local, ainda precisa descobrir o MAC correspondente.</p></div><div class="mission-tutor" data-tutor aria-live="polite"><span class="tutor-core" aria-hidden="true">✦</span><div><strong data-tutor-name>Núcleo orientador · demonstração</strong><p data-tutor-copy>O endereço está conhecido. Que informação falta na entrega local?</p><small>RESPOSTAS ROTEIRIZADAS · IA NÃO INTEGRADA</small></div></div></header>
+        <div class="learning-stepper" data-learning-stepper aria-label="Etapas da micromissão"></div>
+        <div class="arp-learning-layout">
+          <section class="arp-scene-card">
+            <div class="scene-toolbar"><div><span class="live-dot" data-arp-activity-dot></span><strong data-arp-step-title>Descobrir</strong></div><span data-arp-step-count>Etapa 1</span></div>
+            <div class="arp-scene" data-arp-scene aria-label="Cena de resolução ARP"></div>
+            <div class="arp-narration"><p data-arp-narration>PC-A sabe que quer alcançar o IPv4 de PC-B, mas ainda não sabe qual MAC colocar no frame local.</p><div class="arp-evidence" data-arp-evidence hidden></div><button class="primary-button" type="button" data-arp-next>Inspecionar cache ARP <span aria-hidden="true">→</span></button></div>
+          </section>
+          <aside class="arp-side-note"><p class="eyebrow">A PERGUNTA DA MISSÃO</p><h2>IP conhecido.<br>MAC ainda não.</h2><p>Conhecer o endereço IP indica o destino lógico. A Ethernet local ainda precisa de um Destination MAC para montar o frame.</p><div class="mini-equation"><span>IPv4 conhecido</span><b>→</b><span>ARP</span><b>→</b><span>MAC para o frame</span></div><details><summary>Onde a metáfora termina</summary><p>Os computadores não conversam como pessoas: ARP usa mensagens e endereços definidos pelo protocolo, e o switch trata o frame conforme sua própria função.</p></details></aside>
+        </div>
+        <section class="practice-deck" data-practice-panel hidden aria-labelledby="practiceTitle"><div class="section-title-line"><div><p class="eyebrow">PRATICAR · 3 DESAFIOS CURTOS</p><h2 id="practiceTitle">Agora, leia as evidências.</h2></div><span class="activity-counter" data-practice-count>1 / 3</span></div><div class="practice-card" data-practice-card></div></section>
+        <section class="conquer-card" data-conquer-panel hidden aria-labelledby="conquerTitle"><span class="conquer-art" aria-hidden="true">✧</span><div><p class="eyebrow">COMPETÊNCIA INCORPORADA · DEMONSTRAÇÃO</p><h2 id="conquerTitle">Você já pode encontrar um vizinho.</h2><p>ARP agora faz parte da sua mochila demonstrativa e abre uma nova possibilidade: montar uma comunicação local com o simulador existente.</p></div><button class="primary-button" type="button" data-ln-go="missions">Experimentar missão prática <span aria-hidden="true">→</span></button></section>
+        <div class="mission-reset-row"><span>Esta micromissão salva apenas o estado local do Game Design Lab.</span><button type="button" data-ln-reset-mission>Reiniciar micromissão</button></div>
+      </section>
+
+      <section class="ln-screen" data-ln-view="inventory" aria-labelledby="inventoryTitle" hidden>
+        <div class="screen-kicker"><span>04 / INVENTÁRIO DE COMPETÊNCIAS</span><span>CONHECIMENTO QUE ABRE POSSIBILIDADES</span></div>
+        <header class="screen-heading"><p class="eyebrow">COLEÇÃO COM SIGNIFICADO</p><h1 id="inventoryTitle">O que você aprendeu passa a fazer parte da sua rede.</h1><p class="lede">Cada fragmento resume o que uma competência permite entender e quais novas missões pode apoiar. Estes estados são demonstrativos e editáveis no painel.</p></header>
+        <div class="competency-grid" data-competency-grid></div>
+        <div class="inventory-footer"><div><p class="eyebrow">SEU ACERVO DE ESTUDO</p><h2>Quer revisar uma competência na aula completa?</h2><p>A biblioteca mantém o conteúdo e o checkpoint originais do NetStudy, fora deste protótipo.</p></div><a class="primary-button link-button" href="{% url 'learning:learn' %}">Abrir biblioteca NetStudy <span aria-hidden="true">↗</span></a></div>
+      </section>
+
+      <section class="ln-screen" data-ln-view="missions" aria-labelledby="missionsTitle" hidden>
+        <div class="screen-kicker"><span>05 / MISSÃO PRÁTICA</span><span>PRIMEIRA REDE FUNCIONAL</span></div>
+        <header class="screen-heading"><p class="eyebrow">DO CONCEITO À EVIDÊNCIA</p><h1 id="missionsTitle">Minha primeira rede funcional.</h1><p class="lede">Inspecione o cenário, faça uma previsão e deixe o simulador atual calcular o percurso. A interface apenas representa seus eventos.</p></header>
+        <div class="practical-lab">
+          <div class="practical-topology-card"><div class="scene-toolbar"><div><span class="live-dot" data-practical-dot></span><strong>PC-A → SW1 → PC-B</strong></div><span data-practical-status>Aguardando previsão</span></div><div class="practical-topology" data-practical-scene></div><div class="equipment-inspection" data-inspection hidden></div></div>
+          <section class="practical-control-card" data-practical-controls><p class="eyebrow">PASSO <span data-practical-step-number>1</span> · <span data-practical-step-label>INSPECIONE</span></p><h2 data-practical-title>Dois hosts compartilham a VLAN 10.</h2><p data-practical-copy>PC-A e PC-B estão ligados ao mesmo switch e têm IPv4 na mesma rede local. Selecione um equipamento para conferir seus dados.</p><div class="prediction-area" data-prediction-area hidden></div><div class="event-observer" data-event-observer hidden></div><div class="practical-actions" data-practical-actions><button type="button" data-inspect-device="pc-a">Inspecionar PC-A</button><button type="button" data-inspect-device="pc-b">Inspecionar PC-B</button><button class="primary-button" type="button" data-practical-next>Continuar <span aria-hidden="true">→</span></button></div></section>
+        </div>
+      </section>
+
+      <details class="experiment-panel" id="lnSettings" data-ln-settings>
+        <summary><span><b aria-hidden="true">⚙</b> Painel de experimento</span><small>Muda a demonstração, não as aulas nem tentativas reais</small></summary>
+        <div class="experiment-grid">
+          <fieldset><legend>Direção artística</legend><label><input type="radio" name="lnArt" value="living-world"> Living World</label><label><input type="radio" name="lnArt" value="digital-frontier"> Digital Frontier</label><label><input type="radio" name="lnArt" value="network-odyssey"> Network Odyssey</label></fieldset>
+          <fieldset><legend>Infraestrutura visível</legend><label><input type="radio" name="lnInfra" value="first-link"> Primeira conexão</label><label><input type="radio" name="lnInfra" value="switch-network"> Pequena rede</label><label><input type="radio" name="lnInfra" value="expanding-office"> Escritório em expansão</label></fieldset>
+          <fieldset><legend>Progresso de demonstração</legend><label for="demoProgress">Marcos concluídos: <output data-demo-progress-value>6</output> / 8</label><input id="demoProgress" type="range" min="0" max="8" step="1" data-ln-progress></fieldset>
+          <fieldset><legend>Intensidade visual</legend><label for="animationIntensity">Movimento: <output data-animation-value>Médio</output></label><input id="animationIntensity" type="range" min="0" max="2" step="1" data-ln-intensity></fieldset>
+          <fieldset><legend>Núcleo orientador demonstrativo</legend><label for="tutorState">Estado</label><select id="tutorState" data-ln-tutor-state><option value="discovery">Descoberta</option><option value="guide">Orientação</option><option value="success">Sucesso</option><option value="error">Erro</option><option value="waiting">Espera</option></select></fieldset>
+          <fieldset><legend>Micromissão</legend><p>Reinicia apenas as etapas e respostas de ARP desta demonstração.</p><button type="button" data-ln-reset-mission>Reiniciar micromissão</button></fieldset>
+        </div>
+      </details>
+      <footer class="ln-footer"><span>NETSTUDY · EXPERIÊNCIA EXPERIMENTAL</span><span>Estado demonstrativo local · não altera listas ou progresso das aulas</span><a href="{% url 'learning:home' %}">Sair do laboratório experimental ↗</a></footer>
+    </main>
+
+    <nav class="ln-bottom-nav" aria-label="Navegação experimental móvel">
+      <button type="button" data-ln-screen="universe" aria-current="page"><span aria-hidden="true">◈</span><small>Universo</small></button>
+      <button type="button" data-ln-screen="journey"><span aria-hidden="true">⌁</span><small>Jornada</small></button>
+      <button type="button" data-ln-screen="learning"><span aria-hidden="true">✳</span><small>Aprender</small></button>
+      <button type="button" data-ln-screen="inventory"><span aria-hidden="true">▣</span><small>Mochila</small></button>
+      <button type="button" data-ln-screen="missions"><span aria-hidden="true">↗</span><small>Missões</small></button>
+    </nav>
+  </div>
+  <script src="{% static 'js/integrated-lab-simulator.js' %}"></script>
+  <script src="{% static 'js/integrated-lab-profiles.js' %}"></script>
+  <script src="{% static 'js/integrated-lab-model.js' %}"></script>
+  <script src="{% static 'js/exercise-list-registry.js' %}"></script>
+  <script src="{% static 'js/exercise-list-concept-engine-v1.js' %}"></script>
+  <script src="{% static 'js/exercise-list-concept-engine.js' %}"></script>
+  <script src="{% static 'js/living-network-data.js' %}?v=ln01-5"></script>
+  <script src="{% static 'js/living-network-state.js' %}?v=ln01-5"></script>
+  <script src="{% static 'js/living-network-adapter.js' %}?v=ln01-5"></script>
+  <script src="{% static 'js/living-network-ui.js' %}?v=ln01-5"></script>
+</body>
+</html>

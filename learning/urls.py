@@ -3,6 +3,7 @@ from . import views
 
 app_name = "learning"
 urlpatterns = [
+    path("game-design-lab/", views.living_network_lab, name="living_network_lab"),
     path("", views.home, name="home"),
     path("aprender/", views.learn, name="learn"),
     path("osi-tcp-ip/", views.osi_concept, name="osi_concept"),

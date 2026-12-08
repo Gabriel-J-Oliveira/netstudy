@@ -145,3 +145,71 @@ O compositor limita a execução a 256 chamadas geradoras e 2,5 segundos, rejeit
 Automação: `static/js/exercise-lists.test.js` cobre 100 seeds em cada um dos oito patterns (800 instâncias), determinismo, validade dos cenários, composição de 50 itens sem repetição, versões e isolamento de armazenamento. Os testes Django específicos estão em `learning/test_exercise_lists.py`.
 
 Este incremento **não conclui EXL-01**. Há oito patterns declarados, mas todos reutilizam interações de diagnóstico já avaliadas na bancada. Permanecem ausentes os 40 patterns pedagógicos distintos, atividades conceituais/visuais, Listas oficiais 1–4 executáveis, o percurso vertical do Orchestrator, revisão de dificuldades por conteúdo/raciocínio e homologação visual documentada. Consulte `docs/EXERCISE_LISTS_COVERAGE.md` para a cobertura testada e a lista precisa de pendências.
+
+## EXL-02 — Exercícios conceituais e composição v2
+
+O EXL-02 substitui a situação descrita acima para o estado desta branch. Não conclui o EXL-01 nem implementa o Orchestrator multidisciplinar.
+
+### Padrões e separação de responsabilidades
+
+`static/js/exercise-list-registry.js` declara 8 patterns diagnósticos existentes e 16 patterns conceituais novos. O registry contém metadados públicos de objetivo, conteúdo, pré-requisitos, dificuldade, interação e referências aos geradores/avaliadores; não contém gabaritos. `static/js/exercise-list-concept-engine.js` gera instâncias determinísticas por seed e avalia respostas sem DOM. `static/js/exercise-list-engine.js` compõe uma lista e não duplica as regras da bancada. `static/js/exercise-lists-ui.js` renderiza os controles, coleta respostas e chama o avaliador. Há adaptadores visuais nativos para texto calculado, seleção única/múltipla, classificação, associação, terminal, topologia e ordenação por botões acessíveis.
+
+Os 16 patterns cobrem quatro de IPv4/sub-redes, dois de frame/MAC, dois de switch, um de entrega, três de ARP, dois de VLAN e dois de Trunk 802.1Q. Alguns conteúdos relacionados ainda são cobertos somente por patterns diagnósticos compostos: Gateway + Inter-VLAN, DHCP + DNS, Rotas + ICMP ou o diagnóstico misto. A prévia exige selecionar a combinação completa para gerar esses diagnósticos; pré-requisitos contextuais são informativos e não viram questões implicitamente.
+
+### List Attempt Schema v2
+
+Namespace próprio: `netstudy:exercise-lists:v2`. O reader aceita v1 pela chave antiga `netstudy:exercise-lists:v1`, valida os dados e os projeta em memória no novo envelope, sem apagar ou reescrever a cópia antiga até uma mutação explícita. `listGeneratorVersion` antigo é preservado: migração de esquema não é regeneração.
+
+```json
+{
+  "schemaVersion": 2,
+  "listId": "id-local",
+  "listGeneratorVersion": "2",
+  "seed": "seed-da-lista",
+  "configuration": {"contents": ["IPV4"], "count": 10, "difficulty": "progressive", "modality": "conceptual", "mode": "bench"},
+  "status": "in_progress",
+  "createdAt": "ISO-8601",
+  "updatedAt": "ISO-8601",
+  "activities": [{
+    "activityId": "activity-01",
+    "patternId": "concept.ipv4.network-address",
+    "patternVersion": "1",
+    "exerciseId": "concept.ipv4.network-address",
+    "generatorVersion": "1",
+    "kind": "conceptual",
+    "seed": "seed-derivada",
+    "difficulty": "foundations",
+    "mode": "bench",
+    "instanceSignature": "hash-opaco",
+    "pedagogicalSignature": "pattern-id",
+    "status": "completed",
+    "attemptId": null,
+    "conceptProgress": {
+      "attempts": 2,
+      "complete": true,
+      "firstTryCorrect": false,
+      "history": [
+        {"at": "ISO-8601", "correct": false, "response": {"values": {"answer": "resposta-inicial"}}, "feedback": "Confira a evidência indicada."},
+        {"at": "ISO-8601", "correct": true, "response": {"values": {"answer": "resposta-revista"}}, "feedback": "Resposta avaliada."}
+      ]
+    },
+    "archivedSummary": null
+  }]
+}
+```
+
+Em activities diagnósticas, `attemptId` aponta para Attempt Engine v1; o envelope de lista não copia cenário, respostas, eventos, tabelas nem gabarito. Em patterns conceituais, `conceptProgress.history` guarda respostas enviadas e feedback verificável; ao ler, o engine reavalia cada resposta com o mesmo pattern/seed/versão. O histórico mantém a primeira resposta e as onze mais recentes (máximo de doze registros), além do total de tentativas; o resultado e o gabarito não são aceitos como conclusão sem correspondência ao avaliador. A verificação é client-side, não uma fronteira de segurança.
+
+### Capacidade, recuperação e conclusão
+
+O painel de capacidade lê o limite efetivo do Attempt Engine v1 (100), mostra vagas e referências a listas, protege tentativas `in_progress`, permite apagar somente antigas sem vínculo e oferece arquivamento explícito de resumo para tentativas vinculadas concluídas. O resumo conserva seed, versão e checks concisos na lista; a vaga só é liberada após o descarte operacional.
+
+Quando uma tentativa vinculada não existe, a lista remove apenas o estado de conclusão derivado da tentativa ausente, mantém a referência até a ação do aluno e oferece recuperar a mesma seed/versão se compatível. A nova tentativa operacional inicia sem assumir sucesso; a UI informa que respostas/comandos operacionais anteriores foram perdidos. Versão indisponível não é substituída silenciosamente.
+
+Conclusão conceitual requer resposta aceita pelo avaliador; conclusão diagnóstica depende da validação salva no Attempt v1 (ou resumo arquivado de validação concluída). O relatório da lista descreve atividades concluídas, primeiro acerto, novas tentativas e agregação por conteúdo/raciocínio, com links de revisão; não é certificação. Modos `conceptual`, `diagnostic` e `combined` não significam que o Orchestrator ou um avaliador multidisciplinar esteja integrado. `multidisciplinary` continua recusado até EXL-04.
+
+### Validação EXL-02 e limites reais
+
+`static/js/exercise-lists.test.js` mantém a matriz dos 800 cenários da bancada e verifica 100 seeds para cada um dos 16 patterns conceituais (1.600 instâncias), determinismo, avaliações corretas/incorretas, casos de subnetting com oracle independente, assinaturas, listas de 10/20/30/50, composição combinada, migração v1, recuperação de leitura e respostas após reload, limite de histórico, proteção de tentativas ativas, armazenamento corrompido/cheio e isolamento do Attempt v1. Os testes Django ficam em `learning/test_exercise_lists.py`.
+
+Este marco adiciona uma biblioteca conceitual utilizável e composição de lista, mas não apresenta as quatro listas oficiais completas, não atinge 40 patterns, não incorpora L2-02 como pattern gerativo, não executa uma tentativa única através de etapas do Orchestrator e não valida automaticamente GNS3. Na homologação de 2026-12-07, uma lista conceitual IPv4 de 10 itens foi concluída no navegador; a lista combinada foi verificada parcialmente (resposta errada, reload/retomada, seis itens conceituais e abertura do diagnóstico com contexto preservado), mas não foi concluída porque a correção do gateway não apareceu no resultado observado. `/praticar/` e o laboratório foram conferidos a 360 px sem overflow horizontal, e o foco do teclado foi observado na navegação; `prefers-reduced-motion` não foi emulado. Os detalhes estão em `docs/EXERCISE_LISTS_COVERAGE.md`.

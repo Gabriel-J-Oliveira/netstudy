@@ -1,12 +1,15 @@
 "use strict";
 const assert=require("node:assert/strict");
 const Registry=require("./exercise-list-registry.js"),Composer=require("./exercise-list-engine.js"),Concept=require("./exercise-list-concept-engine.js");
+const ConceptV1=require("./exercise-list-concept-engine-v1.js");
 const Lists=require("./exercise-list-attempts.js"),LabEngine=require("./integrated-lab-exercise-engine.js"),LabAttempts=require("./integrated-lab-attempts.js");
 const Model=require("./integrated-lab-model.js"),Simulator=require("./integrated-lab-simulator.js");
 const definitions={ipv4:["IPV4"],"vlan-access":["VLAN"],"trunk-8021q":["TRUNK"],routing:["GATEWAY","INTERVLAN"],"static-routing":["ROUTES"],"external-routing":["ROUTES","ICMP"],services:["DHCP","DNS"],mixed:["IPV4","VLAN","TRUNK","GATEWAY"]};
 const memory=()=>{const map=new Map();return{map,getItem:key=>map.has(key)?map.get(key):null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};};
 assert.equal(Registry.REGISTRY_VERSION,"2");assert.equal(Registry.BENCH_PATTERNS.filter(p=>p.curricular).length,8);assert.equal(Registry.CONCEPT_PATTERNS.length,16);
 assert.equal(Registry.PATTERN_BY_ID["bench.nat-pat"].curricular,false);
+assert.equal(ConceptV1.VERSION,"1");assert.equal(Concept.VERSION,"2");
+assert.deepEqual(Concept.generateVersion("1","concept.arp.sequence","legacy-seed","foundations"),ConceptV1.generate("concept.arp.sequence","legacy-seed","foundations"),"versão salva v1 continua reconstruível sem regeneração v2");
 for(const pattern of Registry.PATTERNS)for(const field of ["id","version","exerciseId","kind","contents","prerequisites","objective","reasoning","difficulties","interaction","generator","evaluator","constraints","feedback","diversitySignature","requiresBench","curricular"])assert.ok(Object.hasOwn(pattern,field),`${pattern.id}: ${field}`);
 
 // Preserva a matriz anterior: 100 seeds por cada uma das oito famílias da bancada.
@@ -21,7 +24,7 @@ function wrongAnswer(patternId,seed,difficulty,definition){const correct=Concept
   if(interaction.type==="text"){for(const field of interaction.fields)correct.values[field.id]="203.0.113.254";return correct;}
   if(interaction.type==="order"){[correct.order[0],correct.order[1]]=[correct.order[1],correct.order[0]];return correct;}
   for(const field of interaction.fields){const expected=correct.values[field.id];if(Array.isArray(expected)){const all=optionsFor(field).map(option=>option.id);correct.values[field.id]=expected.length===all.length?[]:all;}
-    else if(interaction.type==="classify"||interaction.type==="associate"||interaction.type==="select"||interaction.type==="terminal"||interaction.type==="topology")correct.values[field.id]=optionsFor(field).find(option=>option.id!==expected)?.id||"invalid";}
+    else correct.values[field.id]=optionsFor(field).find(option=>option.id!==expected)?.id||"invalid";}
   return correct;}
 function independentSubnet(host,prefix){const [a,b,c,d]=host.split(".").map(Number),value=(((a*256+b)*256+c)*256+d),block=2**(32-prefix),network=Math.floor(value/block)*block,broadcast=network+block-1,toIp=n=>[24,16,8,0].map(shift=>Math.floor(n/2**shift)%256).join(".");return{network:toIp(network),broadcast:toIp(broadcast),first:toIp(network+1),last:toIp(broadcast-1)};}
 // 1.600 instâncias: 100 seeds por cada pattern conceitual, com oracle separado para subnetting.
@@ -34,9 +37,66 @@ for(const pattern of Registry.CONCEPT_PATTERNS){const signatures=new Set(),surfa
     if(pattern.id==="concept.ipv4.network-address")assert.equal(response.values.network,oracle.network,`${pattern.id}/${seed}: network`);
     else for(const key of ["broadcast","first","last"])assert.equal(response.values[key],oracle[key],`${pattern.id}/${seed}: ${key}`);
   }
+  if(["concept.frame.field-reading","concept.frame.addressing","concept.switch.mac-learning","concept.switch.egress-ports","concept.delivery.received-accepted","concept.arp.table-lookup","concept.arp.responder"].includes(pattern.id)){
+    const macs=[...a.evidence.matchAll(/([0-9A-F]{2}(?::[0-9A-F]{2}){5})/gi)].map(match=>match[1]);
+    assert.ok(macs.length>0,`${pattern.id}: evidência deve expor MACs concretos`);
+    assert.ok(macs.filter(value=>value!=="FF:FF:FF:FF:FF:FF").every(value=>(Number.parseInt(value.slice(0,2),16)&1)===0),`${pattern.id}: MACs individuais devem ser unicast; broadcast só é permitido como destino explícito`);
+  }
+  if(pattern.id==="concept.switch.egress-ports"){
+    const destination=a.evidence.match(/Destination ([0-9A-F:]{17}|FF:FF:FF:FF:FF:FF)/)[1],options=a.interaction.fields[0].options.map(option=>option.id),table=a.evidence.split("tabela: ")[1].split(" · portas conectadas")[0];
+    const known=table.includes(`${destination} →`),broadcast=destination==="FF:FF:FF:FF:FF:FF",expected=known?[table.match(new RegExp(`${destination} → (Gi0\\/\\d+)`))[1]]:options;
+    const oracle={values:{egress:expected,...(a.interaction.fields.some(field=>field.id==="classification")?{classification:broadcast?"broadcast":"unicast"}:{})}};
+    assert.equal(Concept.evaluate(pattern.id,seed,"intermediate",{values:{egress:expected}}).correct,true,"oracle independente: tabela conhecida usa porta aprendida; ausência/broadcast inunda sem porta de entrada");
+    if(a.interaction.fields.some(field=>field.id==="classification"))assert.equal(Concept.evaluate(pattern.id,seed,"advanced",Concept._answerForTests(pattern.id,seed,"advanced")).correct,true);
+  }
+  if(pattern.id==="concept.delivery.received-accepted"){
+    const destination=a.evidence.match(/Destination MAC ([0-9A-F:]{17})/)[1],hosts=a.visual.hosts.filter(host=>host.id!=="source"),options=a.interaction.fields[0].options.map(option=>option.id);
+    const oracle={values:{received:options,accepted:hosts.filter(host=>host.mac===destination).map(host=>host.id)}};
+    assert.deepEqual(oracle.values.accepted.length,1);assert.equal(Concept.evaluate(pattern.id,seed,"intermediate",oracle).correct,true,"oracle independente: hosts aceitam somente MAC de destino correspondente");
+  }
+  if(pattern.id==="concept.arp.responder"){
+    const target=a.evidence.match(/Quem possui ([0-9.]+)[”"?]/)[1],oracle={values:{responder:a.visual.hosts.find(host=>host.ip===target).id}};
+    assert.equal(Concept.evaluate(pattern.id,seed,"intermediate",oracle).correct,true,"oracle independente: IPv4 consultado identifica o respondente");
+  }
+  if(pattern.id==="concept.vlan.broadcast-domain"){
+    const source=a.visual.hosts[0],oracle={values:{recipients:a.visual.hosts.filter(host=>host.id!==source.id&&host.vlan===source.vlan).map(host=>host.id)}};
+    assert.equal(Concept.evaluate(pattern.id,seed,"intermediate",oracle).correct,true,"oracle independente: broadcast permanece na VLAN da origem");
+  }
+  if(pattern.id==="concept.vlan.access-membership"){
+    assert.match(a.context,/Administrativo.*VLAN 10.*Financeiro.*VLAN 20/);
+    const oracle={values:Object.fromEntries(a.evidence.split(" · ").map(row=>{const [,port,group]=row.match(/(Gi0\/\d+) conecta um dispositivo do setor (.+)/);return[port,group==="Administrativo"?"10":"20"];}))};
+    assert.equal(Concept.evaluate(pattern.id,seed,"intermediate",oracle).correct,true,"oracle independente: VLAN deriva do requisito nominal do setor");
+  }
+  if(pattern.id==="concept.arp.sequence"){
+    const answer=Concept._answerForTests(pattern.id,seed,"intermediate").order,display=a.interaction.fields[0].items.map(item=>item.id);
+    assert.notDeepEqual(display,answer,"cartões de ordem não são apresentados já resolvidos");
+    assert.deepEqual(Concept.generate(pattern.id,seed,"intermediate").interaction.fields[0].items, a.interaction.fields[0].items,"embaralhamento reproduzível por seed");
+  }
   signatures.add(Composer.conceptSignature({patternId:pattern.id,definition:a}));surface.add(`${a.evidence}|${a.question}`);
   assert.throws(()=>Concept.evaluate(pattern.id,seed,"intermediate",{}),/inválida|solicitados|apresentados/);
  }assert.ok(signatures.size>1,`${pattern.id}: cenários variam entre seeds`);assert.ok(surface.size>1,`${pattern.id}: diversidade não cosmética`);}
+
+// Matriz curta por nível suportado; as 1.600 seeds acima preservam a série histórica intermediária.
+let difficultyCases=0;
+for(const pattern of Registry.CONCEPT_PATTERNS)for(const difficulty of pattern.difficulties){
+  const seed="dm-"+pattern.id.split(".").at(-1).slice(0,12)+"-"+difficulty;
+  const instance=Concept.generate(pattern.id,seed,difficulty);
+  assert.equal(instance.difficulty,difficulty,`${pattern.id}/${difficulty}: nível declarado`);
+  assert.equal(instance.generatorVersion,"2",`${pattern.id}/${difficulty}: versão explícita`);
+  assert.deepEqual(instance,Concept.generate(pattern.id,seed,difficulty),`${pattern.id}/${difficulty}: determinismo`);
+  assert.equal(Concept.evaluate(pattern.id,seed,difficulty,Concept._answerForTests(pattern.id,seed,difficulty)).correct,true,`${pattern.id}/${difficulty}: avaliação do nível suportado`);
+  assert.doesNotMatch(JSON.stringify(instance),/"(?:solution|answerKey|correctAnswer)"\s*:/,`${pattern.id}/${difficulty}: resposta não integra definição pública`);
+  difficultyCases++;
+}
+assert.ok(difficultyCases>=Registry.CONCEPT_PATTERNS.length*2,"cada pattern conceitual deve declarar níveis realmente testados");
+console.log("difficulty matrix: "+difficultyCases+" pattern/level combinations generated and evaluated");
+
+const foundationPrefixes=new Set(),advancedPrefixes=new Set();for(let index=0;index<120;index++){
+  foundationPrefixes.add(Number(Concept.generate("concept.ipv4.network-address",`difficulty-${index}`,"foundations").evidence.split("/")[1]));
+  advancedPrefixes.add(Number(Concept.generate("concept.ipv4.network-address",`difficulty-${index}`,"advanced").evidence.split("/")[1]));
+}
+assert.ok([...foundationPrefixes].every(prefix=>prefix>=24&&prefix<=27),"Fundamentos restringe o intervalo de prefixos");
+assert.ok([...advancedPrefixes].some(prefix=>prefix<24)&&[...advancedPrefixes].some(prefix=>prefix>27),"Avançado exige resolver prefixos menos familiares e mais variados");
 
 const diagnosticContents=[...new Set(Object.values(definitions).flat())],diagnosticConfig={contents:diagnosticContents,count:50,difficulty:"progressive",modality:"diagnostic",mode:"bench"};
 const diagnosticPlan=Composer.compose(diagnosticConfig,"diagnostic-list-seed",LabEngine);assert.equal(diagnosticPlan.schemaVersion,2);assert.equal(diagnosticPlan.activities.length,50);assert.equal(new Set(diagnosticPlan.activities.map(x=>x.instanceSignature)).size,50);
@@ -66,6 +126,11 @@ const migrated=listStore.createList(conceptualPlan);assert.ok(storage.getItem(Li
 
 // Resposta conceitual: tentativas, feedback e conclusão são verificadas e retomadas por seed.
 const conceptualList=listStore.createList(conceptualPlan),conceptItem=conceptualList.activities[0],conceptDefinition=Concept.generate(conceptItem.patternId,conceptItem.seed,conceptItem.difficulty);
+const legacyConceptPlan=JSON.parse(JSON.stringify(conceptualPlan)),legacyConceptItem=legacyConceptPlan.activities[0],legacyDefinition=ConceptV1.generate(legacyConceptItem.patternId,"preserved-v1-seed",legacyConceptItem.difficulty);
+legacyConceptItem.seed="preserved-v1-seed";legacyConceptItem.generatorVersion="1";legacyConceptItem.instanceSignature=Composer.conceptSignature({patternId:legacyConceptItem.patternId,definition:legacyDefinition});
+const legacyConceptStorage=memory(),legacyConceptStore=Lists.create(legacyConceptStorage,{now}),legacyConceptList=legacyConceptStore.createList(legacyConceptPlan),legacyConceptActivity=legacyConceptList.activities[0];
+const legacySavedAnswer=ConceptV1._answerForTests(legacyConceptActivity.patternId,legacyConceptActivity.seed,legacyConceptActivity.difficulty),legacySavedResult=legacyConceptStore.recordConceptResponse(legacyConceptList.listId,legacyConceptActivity.activityId,legacySavedAnswer);
+assert.equal(legacySavedResult.verdict.correct,true);assert.equal(Lists.create(legacyConceptStorage,{now}).get(legacyConceptList.listId).activities[0].conceptProgress.complete,true,"histórico antigo permanece validável pelo gerador v1");
 const wrong=wrongAnswer(conceptItem.patternId,conceptItem.seed,conceptItem.difficulty,conceptDefinition),firstCheck=listStore.recordConceptResponse(conceptualList.listId,conceptItem.activityId,wrong);
 assert.equal(firstCheck.verdict.correct,false);assert.equal(firstCheck.list.activities[0].status,"in_progress");
 const right=Concept._answerForTests(conceptItem.patternId,conceptItem.seed,conceptItem.difficulty),secondCheck=listStore.recordConceptResponse(conceptualList.listId,conceptItem.activityId,right);
@@ -82,6 +147,10 @@ const raw=storage.getItem(Lists.KEY);assert.doesNotMatch(raw,/correctAnswer|solu
 // Continuidade da bancada, isolamento do Attempt v1 e proteção de tentativas ativas.
 const benchList=listStore.createList(diagnosticPlan),first=benchList.activities[0],attempt=labStore.createAttempt(first.exerciseId,first.seed,first.difficulty,first.mode);
 assert.equal(Composer.signature({exerciseId:first.exerciseId,difficulty:first.difficulty,mode:first.mode,scenario:attempt.initialScenario}),first.instanceSignature);
+const editedAttemptState=Model.importScenario(attempt.currentScenario).state,editedGateway=Model.configureField(editedAttemptState,attempt.initialScenario.sourceId,"gateway","192.168.10.1");
+assert.equal(editedGateway.error,undefined);const editedAttemptSaved=labStore.update(attempt.attemptId,Model.exportScenario(editedGateway.state),{progress:attempt.progress});
+assert.equal(editedAttemptSaved.currentScenario.devices[attempt.initialScenario.sourceId].config.gateway,"192.168.10.1");
+assert.equal(LabAttempts.create(storage).get(attempt.attemptId).currentScenario.devices[attempt.initialScenario.sourceId].config.gateway,"192.168.10.1","alteração feita pela interface/modelo sobrevive ao recarregamento da tentativa");
 labStore.begin(attempt.attemptId);listStore.updateActivity(benchList.listId,first.activityId,{attemptId:attempt.attemptId,status:"in_progress"});listStore.syncBenchAttempt(benchList.listId,first.activityId,labStore.get(attempt.attemptId));
 assert.throws(()=>labStore.discard(attempt.attemptId),/em andamento protegida/);assert.equal(labStore.capacity().used,1);assert.equal(labStore.capacity().available,99);
 const reload=Lists.create(storage,{now}),resumed=reload.get(benchList.listId).activities[0];assert.equal(resumed.attemptId,attempt.attemptId);assert.equal(resumed.seed,first.seed);assert.equal(labStore.get(attempt.attemptId).seed,first.seed);assert.equal(storage.map.has("netstudy:integrated-lab:scenarios:v1"),false);

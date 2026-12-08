@@ -49,18 +49,20 @@ O resultado da lista aparece somente quando cada item foi de fato avaliado/concl
 `static/js/exercise-lists.test.js` cobre:
 
 - Matriz EXL-01 preservada: 100 seeds por cada uma das oito famílias diagnósticas (800 cenários), determinismo, validade do Scenario Schema e validação inicial.
-- EXL-02: 100 seeds por cada um dos 16 patterns conceituais (1.600 definições), determinismo, resposta gerada correta, resposta errada rejeitada, diversidade não cosmética e oracle independente para cálculo de sub-rede.
+- EXL-02: 100 seeds por cada um dos 16 patterns conceituais (1.600 definições), determinismo, resposta gerada correta, resposta errada rejeitada, diversidade não cosmética e oracle independente para cálculo de sub-rede; matriz adicional para cada nível de dificuldade declarado.
 - Composição conceitual e combinada de 10, 20, 30 e 50 itens sem duplicatas; migração List Attempt v1→v2 preservando a versão da lista; resposta avaliada, retomada por reload, reset, histórico limitado; preservação de assinatura de bancada v1 e isolamento do Attempt v1.
 - Falhas de armazenamento, envelope corrompido, versão inválida, limite de geração, respostas inválidas e proteção de tentativas em andamento.
 
 Testes Django relevantes: `learning/test_exercise_lists.py`, além da suíte do projeto. A validação de navegação real no navegador, uma lista conceitual concluída, uma lista combinada concluída, retomada por reload, teclado, 360 px e movimento reduzido deve ser relatada separadamente — não inferida dos testes Node.
 
-### Homologação manual desta entrega — 2026-12-07
+### Homologação EXL-02A — 2026-12-07
 
-- Desktop (1280 × 720): uma lista conceitual IPv4 de 10 atividades foi concluída; o resultado mostrou 10/10 avaliadas, 9 acertos na primeira tentativa e uma atividade corrigida após erro. A recarga, retomada e preservação do feedback da resposta incorreta foram conferidas.
-- Lista combinada de 10 itens: composição, prévia, persistência de uma resposta errada após recarga/retomada e correção posterior foram verificadas; seis atividades conceituais foram avançadas e a atividade diagnóstica abriu o laboratório com `attemptId`, `list`, `listActivity`, seed e dificuldade preservados. O percurso combinado **não foi concluído**: na correção pelo formulário do equipamento, o gateway não foi refletido no resultado observado; não afirmamos a validação final da bancada nem a conclusão da lista.
-- Em viewport de 360 px, `/praticar/` e o laboratório não apresentaram overflow horizontal (`scrollWidth` menor que a largura do viewport). A navegação por teclado alcançou o link NetStudy com indicador de foco visível.
-- `prefers-reduced-motion` não foi emulado no navegador nesta rodada. Essas verificações visuais são pontuais e não substituem a homologação manual completa da lista combinada.
+- Reproduzida a tentativa combinada `ipv4`, seed `1019885338`, dificuldade `advanced`, atividade `activity-07` (lista `list-491da7e8-7a6e-45bd-8777-3ecf5e7e5794`). No navegador local, após editar o Gateway e sair do campo, o resumo passou a exibir `192.168.68.1`, a tentativa foi salva automaticamente e o resultado anterior foi invalidado. Um novo teste ampliou o percurso de 2 para 33 eventos; após recarga, a configuração e o percurso permaneceram. A evidência não sustenta que o simulador usou o valor antigo: a edição só entra no modelo quando o controle emite `change` (normalmente ao confirmar/sair do campo). A implementação agora usa `configureField` como adaptador explícito e testes cobrem IP, máscara, gateway, VLAN Access, serialização e efeito na simulação. A validação manual do fluxo GUI→bancada não chegou até a avaliação final da atividade e sincronização da lista; essa parte continua pendente.
+- Criada no navegador uma lista conceitual de 20 itens para Frame Ethernet, Switch Ethernet, Unicast/Broadcast, ARP, VLAN Access e Trunk 802.1Q. Duas atividades foram resolvidas: previsão de portas para unknown unicast (primeira resposta incorreta, feedback orientativo, segunda resposta correta) e separação entre hosts que recebem cópia e host que aceita (correta na primeira conferência). O renderizador ARP exibiu a saída `arp -a` como terminal com seleção da linha. A lista ficou em 2/20; não foi resolvida integralmente.
+- Na tela observada, os controles aparecem como checkboxes/radios semanticamente rotulados e o feedback se anuncia como texto de estado. A manipulação por teclado, o foco visível em todos os renderizadores e viewport de 360 px não foram homologados nesta rodada. `prefers-reduced-motion` também não foi emulado. Capturas foram inspecionadas no navegador, mas não foram salvas como arquivos anexos ao repositório.
+- A lista combinada de 10 e os cenários de continuidade/armazenamento (tentativa operacional ausente, proteção ativa, arquivamento, quota e compatibilidade legada) não foram percorridos integralmente na UI. Esses caminhos têm cobertura automatizada, mas não substituem a homologação manual.
+
+**Parecer EXL-02A: NO-GO para EXL-03 neste momento.** As correções de código e regressões automatizadas estão disponíveis, mas a homologação exige concluir uma lista conceitual de 20 e uma combinada de 10 com diagnóstico corrigido e sincronizado; também exige completar os testes manuais de continuidade e acessibilidade. Não interpretar cobertura de teste unitário ou inspeção parcial como aprovação funcional completa.
 
 ## Ainda não implementado / não homologado
 
@@ -68,5 +70,5 @@ Testes Django relevantes: `learning/test_exercise_lists.py`, além da suíte do 
 - Cobertura nova de MAC, Frame, Switch e Unicast/Broadcast abrangendo os objetivos completos das aulas.
 - Patterns conceituais de OSI, Encapsulamento, Loops/STP, LACP, LLDP/CDP, TCP/UDP, Portas, DHCP/DNS e integração conceitual de serviços.
 - Orchestrator multidisciplinar integrado com evidências, bancada/CLI, invalidação de etapas e tentativa geral; a modalidade multidisciplinar é recusada.
-- Conclusão da lista combinada no navegador e confirmação do reparo/configuração da bancada; ver resultado parcial acima. Capturas homologadas como artefatos persistentes ainda não foram anexadas.
+- Conclusão manual das listas de 20 e 10; conclusão e sincronização GUI→simulador→Exercise Engine→Attempt v1→List Attempt v2 no diagnóstico; ver parecer NO-GO acima. Capturas homologadas como artefatos persistentes ainda não foram anexadas.
 - Sincronização/contas ou persistência no servidor. LocalStorage continua restrito ao navegador e perfil atual.

@@ -17,7 +17,7 @@
     const pattern=registry.PATTERN_BY_ID[item.patternId],seen=[];
     const history=progress.history.map(row=>{
       if(!object(row)||!iso(row.at)||typeof row.correct!=="boolean"||!responseShape(row.response)||!text(row.feedback,1000)||Object.keys(row).some(k=>!['at','correct','response','feedback'].includes(k)))throw new TypeError("Histórico conceitual inválido.");
-      const result=concepts.evaluate(item.patternId,item.seed,item.difficulty,row.response);
+      const result=concepts.evaluateVersion(item.generatorVersion,item.patternId,item.seed,item.difficulty,row.response);
       if(result.correct!==row.correct||result.feedback!==row.feedback)throw new TypeError("Avaliação conceitual salva não corresponde à seed/versão; dados preservados sem alteração.");
       seen.push(row.correct);return copy(row);
     });
@@ -40,7 +40,7 @@
       !text(raw.pedagogicalSignature,120)||!['pending','in_progress','completed'].includes(raw.status)||!(raw.attemptId===null||text(raw.attemptId,100))||
       Object.keys(raw).some(k=>!(version===1?allowedV1:allowedV2).includes(k)))throw new TypeError("Atividade salva inválida.");
     if(!pattern||!pattern.curricular||pattern.kind!==kind||pattern.version!==raw.patternVersion||pattern.exerciseId!==raw.exerciseId||
-      raw.generatorVersion!==(kind==="conceptual"?concepts.VERSION:"1")||raw.pedagogicalSignature!==pattern.diversitySignature||!pattern.contents.every(id=>configuration.contents.includes(id))||!pattern.difficulties.includes(raw.difficulty))
+      !(kind==="conceptual"?["1",concepts.VERSION].includes(raw.generatorVersion):raw.generatorVersion==="1")||raw.pedagogicalSignature!==pattern.diversitySignature||!pattern.contents.every(id=>configuration.contents.includes(id))||!pattern.difficulties.includes(raw.difficulty))
       throw new TypeError("Atividade aponta para pattern, conteúdo ou versão incompatível.");
     if(kind==="conceptual"&&raw.attemptId!==null||kind==="diagnostic"&&(raw.conceptProgress??null)!==null)throw new TypeError("Tentativa incompatível com o tipo do pattern.");
     const activity={activityId:raw.activityId,patternId:raw.patternId,patternVersion:raw.patternVersion,exerciseId:raw.exerciseId,generatorVersion:raw.generatorVersion,
@@ -97,7 +97,7 @@
     function recordConceptResponse(listId,activityId,response){const items=read(),index=find(items,listId),next=copy(items[index]),item=next.activities.find(row=>row.activityId===activityId);
       if(!item||item.kind!=="conceptual")throw new TypeError("Atividade conceitual não encontrada.");if(!concepts)throw new Error("Gerador conceitual incompatível.");
       if(item.status==="completed")throw new Error("Atividade já concluída; use Rever ou reinicie a lista para uma nova tentativa.");
-      const verdict=concepts.evaluate(item.patternId,item.seed,item.difficulty,response),all=[...(item.conceptProgress?.history||[]),{at:now(),correct:verdict.correct,response:copy(response),feedback:verdict.feedback}];
+      const verdict=concepts.evaluateVersion(item.generatorVersion,item.patternId,item.seed,item.difficulty,response),all=[...(item.conceptProgress?.history||[]),{at:now(),correct:verdict.correct,response:copy(response),feedback:verdict.feedback}];
       const history=all.length>LIMITS.responseHistory?[all[0],...all.slice(-(LIMITS.responseHistory-1))]:all,attemptCount=(item.conceptProgress?.attempts||0)+1;
       item.conceptProgress={attempts:attemptCount,complete:verdict.correct,firstTryCorrect:item.conceptProgress?.firstTryCorrect??verdict.correct,history};item.status=verdict.correct?"completed":"in_progress";
       next.status=next.activities.every(a=>a.status==="completed")?"completed":"in_progress";next.updatedAt=now();items[index]=validateList(next,2);write(items);return{list:copy(items[index]),verdict};}

@@ -22,7 +22,7 @@ class ExerciseListsPageTests(TestCase):
             self.assertIn(f'id:"{value}"', registry)
         for asset in (
             "exercise-list-registry.js", "exercise-list-engine.js", "exercise-list-attempts.js",
-            "exercise-list-concept-engine.js", "exercise-lists-ui.js", "exercise-lists.css",
+            "exercise-list-concept-engine-v1.js", "exercise-list-concept-engine.js", "exercise-lists-ui.js", "exercise-lists.css",
         ):
             self.assertContains(response, asset)
 
@@ -67,11 +67,30 @@ class ExerciseListsPageTests(TestCase):
         self.assertIn('data-list-recover', ui)
         self.assertIn('Recuperar mesma atividade', ui)
         page = self.client.get(reverse("learning:practice"))
-        self.assertContains(page, "lists-v2-2")
+        self.assertContains(page, "lists-v2-3")
+
+    def test_concept_generator_versions_and_visual_interactions_are_loaded(self):
+        page = self.client.get(reverse("learning:practice"))
+        self.assertEqual(page.status_code, 200)
+        html = page.content.decode("utf-8")
+        self.assertLess(html.index("exercise-list-concept-engine-v1.js"), html.index("exercise-list-concept-engine.js"))
+        attempts = (settings.BASE_DIR / "static" / "js" / "exercise-list-attempts.js").read_text(encoding="utf-8")
+        ui = (settings.BASE_DIR / "static" / "js" / "exercise-lists-ui.js").read_text(encoding="utf-8")
+        model = (settings.BASE_DIR / "static" / "js" / "integrated-lab-model.js").read_text(encoding="utf-8")
+        lab = (settings.BASE_DIR / "static" / "js" / "integrated-lab.js").read_text(encoding="utf-8")
+        self.assertIn("evaluateVersion(item.generatorVersion", attempts)
+        self.assertIn("generateVersion(item.generatorVersion", ui)
+        self.assertIn("exercise-concept-topology", ui)
+        self.assertIn("exercise-arp-terminal", ui)
+        self.assertIn("exercise-concept-frame", ui)
+        self.assertIn("configureField", model)
+        self.assertIn("model.configureField(state.bench,id,key,input.value)", lab)
+        self.assertIn("state.result = null", lab)
+        self.assertIn('progress.lastRun = null', lab)
 
     def test_list_controls_keep_keyboard_and_small_screen_support(self):
         response = self.client.get(reverse("learning:practice"))
         self.assertContains(response, 'data-exercise-list-status role="status" aria-live="polite"', html=False)
         css = (settings.BASE_DIR / "static" / "css" / "exercise-lists.css").read_text(encoding="utf-8")
-        for marker in ("max-width:360px", ":focus-visible", "prefers-reduced-motion", "grid-template-columns:1fr"):
+        for marker in ("max-width:360px", ":focus-visible", "prefers-reduced-motion", "grid-template-columns:1fr", "exercise-concept-host.is-selectable"):
             self.assertIn(marker, css)

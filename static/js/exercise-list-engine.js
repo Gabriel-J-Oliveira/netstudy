@@ -35,7 +35,7 @@
   function generate(pattern,seed,difficulty,config,engine){if(pattern.kind==="conceptual")return concepts.generate(pattern.id,seed,difficulty);
     if(!engine||typeof engine.generateExercise!=="function")throw new TypeError("Exercise Engine indisponível.");
     return engine.generateExercise(pattern.exerciseId,seed,{difficulty,mode:config.mode});}
-  function validInstance(pattern,instance,seed,difficulty){if(pattern.kind==="conceptual")return Boolean(instance?.interaction&&instance.patternId===pattern.id&&instance.generatorVersion==="1"&&instance.seed===seed&&instance.difficulty===difficulty);
+  function validInstance(pattern,instance,seed,difficulty){if(pattern.kind==="conceptual")return Boolean(instance?.interaction&&instance.patternId===pattern.id&&instance.generatorVersion===concepts.VERSION&&instance.seed===seed&&instance.difficulty===difficulty);
     return Boolean(instance?.scenario&&instance.exerciseId===pattern.exerciseId&&instance.seed===seed&&instance.difficulty===difficulty);}
   function compose(configValue,listSeed,exerciseEngine,options={}){
     const config=validateConfig(configValue);if(typeof listSeed!=="string"&&typeof listSeed!=="number"||!String(listSeed).trim()||String(listSeed).length>40)throw new TypeError("Seed da lista inválida.");

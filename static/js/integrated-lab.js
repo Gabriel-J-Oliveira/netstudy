@@ -1002,6 +1002,12 @@
     }
     else {
       const key = input.dataset.configKey;
+      if(state.bench.devices[id]?.type==="pc"&&["ip","mask","gateway","mac"].includes(key)){
+        apply(model.configureField(state.bench,id,key,input.value),`${label(id)} · ${key} atualizado. Execute novo teste para observar o efeito.`);return;
+      }
+      if(state.bench.devices[id]?.type==="switch"&&key.includes(":gi0/")){
+        apply(model.configureField(state.bench,id,key,input.value),`${label(id)} · ${interfaceName(key)} atualizada. Execute novo teste para observar o efeito.`);return;
+      }
       const values = key.startsWith("description:") ? {portSettings:{[key.slice("description:".length)]:{description:input.value}}} : key.includes(":gi0/") ? {vlans: {[key]: Number(input.value)}} : key.includes(".") ? {[key.split(".")[0]]: {[key.split(".")[1]]: input.value.trim()}} : {[key]: input.value.trim()};
       apply(model.configure(state.bench, id, values), `${label(id)} atualizado. Teste novamente para observar o efeito.`);
     }

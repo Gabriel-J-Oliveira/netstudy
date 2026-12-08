@@ -338,6 +338,8 @@ Os testes Django cobrem páginas, endpoints, checkpoints e L2-02. Os testes Node
 
 ## Listas gerativas — EXL-01/EXL-02
 
+Homologação EXL-02A: generator conceitual v1 permanece compatível e novas definições usam v2. O parecer atual é **NO-GO para EXL-03** até concluir no navegador a lista conceitual de 20 itens, a lista combinada de 10 e os fluxos completos de continuidade e acessibilidade. Consulte [EXL-02A Homologação](docs/EXL_02A_HOMOLOGACAO.md), [arquitetura](docs/EXERCISE_LISTS_ARCHITECTURE.md) e [cobertura](docs/EXERCISE_LISTS_COVERAGE.md).
+
 Em `/praticar/`, “Montar minha lista” compõe 8 patterns diagnósticos das famílias existentes da bancada e 16 patterns conceituais/visuais independentes. A lista pode ter 10, 20, 30 ou 50 atividades e modalidade conceitual, diagnóstica ou combinada. Há interações de cálculo, classificação, associação, interpretação de terminal/topologia e ordenação. A prévia explica a cobertura e combinações compostas requeridas; temas sem avaliação gerativa não são incluídos sem seleção.
 
 List Attempt v2 usa `netstudy:exercise-lists:v2`, separado de Meus Cenários e de Attempt v1. O leitor migra envelopes v1 em memória e preserva a cópia legada e a versão original do compositor. Patterns diagnósticos referenciam tentativas Attempt v1 na mesma bancada; os conceituais persistem respostas e feedback avaliados com a seed e versão originais. A interface mostra capacidade do limite de 100 tentativas, protege as ativas, permite descartar órfãs antigas e arquivar resultados concluídos vinculados. Uma tentativa em falta pode ser reconstruída com a mesma seed/versão, sem presumir conclusão.

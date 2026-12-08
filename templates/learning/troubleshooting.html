@@ -1,6 +1,6 @@
 {% extends "learning/base.html" %}{% load static %}
 {% block title %}Praticar · NetStudy{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/integrated-lab.css' %}?v=dynamic-2"><link rel="stylesheet" href="{% static 'css/exercise-lists.css' %}?v=lists-v1-2">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/integrated-lab.css' %}?v=dynamic-2"><link rel="stylesheet" href="{% static 'css/exercise-lists.css' %}?v=lists-v2-2">{% endblock %}
 {% block content %}
 <main class="troubleshooting-page" data-practice-attempts data-lab-url="{% url 'learning:integrated_lab' %}">
   <span class="troubleshooting-kicker">LABORATÓRIO INTEGRADO · EXERCÍCIOS</span>
@@ -19,28 +19,27 @@
     <div class="journey-links my-2"><a href="#vlan-access-exercise-title">VLAN Access</a><a href="#trunk-8021q-exercise-title">Trunk 802.1Q</a></div>
   </section>
   <section class="exercise-lists" id="exercise-lists" data-exercise-list-ui data-lab-url="{% url 'learning:integrated_lab' %}" aria-labelledby="exercise-lists-title">
-    <header><span class="exercise-lists-kicker">LISTAS GERATIVAS · PRIMEIRO INCREMENTO</span><h2 id="exercise-lists-title">Montar minha lista</h2>
-      <p>Componha uma sequência de diagnósticos a partir das famílias que já têm gerador e avaliação na bancada. Conteúdos sem esse adaptador aparecem como indisponíveis.</p></header>
+    <header><span class="exercise-lists-kicker">LISTAS GERATIVAS · EXL-02</span><h2 id="exercise-lists-title">Montar minha lista</h2>
+      <p>Combine exercícios conceituais independentes da bancada e diagnósticos que reutilizam os avaliadores existentes. Cada conteúdo mostra a cobertura real disponível.</p></header>
     <form data-exercise-list-create>
       {% csrf_token %}
-      <fieldset><legend>Conteúdos com prática gerativa disponível</legend><div class="exercise-list-topics">
-        {% for family in list_topic_options %}<label><input type="checkbox" name="contents" value="{{ family.id }}"> <span><strong>{{ family.label }}</strong><small>{{ family.description }}</small></span></label>{% endfor %}
+      <fieldset><legend>Modalidade</legend><div class="exercise-list-modalities">
+        <label><input type="radio" name="modality" value="conceptual" checked> <span><strong>Conceitual / visual</strong><small>Atividades curtas independentes da bancada.</small></span></label>
+        <label><input type="radio" name="modality" value="diagnostic"> <span><strong>Diagnóstico / prática</strong><small>Famílias avaliadas pelo Exercise Engine e pela bancada.</small></span></label>
+        <label><input type="radio" name="modality" value="combined"> <span><strong>Combinada</strong><small>Intercala itens conceituais e diagnósticos independentes; não é a integração multidisciplinar do Orchestrator.</small></span></label>
       </div></fieldset>
-      <details class="exercise-list-future-topics"><summary>Outros conteúdos e modalidades</summary>
-        <p>Estes temas têm checkpoints ou atividades próprias, mas ainda não possuem um pattern compatível com o compositor. Não serão inseridos como exercícios da lista.</p>
-        <ul>{% for topic in list_unavailable_topics %}<li>{{ topic }}</li>{% endfor %}</ul>
-        <p>A modalidade Conceitual/visual ainda não tem patterns avaliados para composição. A atividade multidisciplinar com Orchestrator ainda está em desenvolvimento. A modalidade diagnóstica usa as validações existentes da bancada.</p>
-      </details>
+      <fieldset><legend>Conteúdos e cobertura</legend><div class="exercise-list-topics" data-list-topic-options></div></fieldset>
       <div class="exercise-list-settings">
         <label>Quantidade<select name="count"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
-        <label>Dificuldade pedagógica<select name="difficulty"><option value="progressive">Progressivo · começa Intermediate e avança para Advanced</option><option value="intermediate">Intermediário</option><option value="advanced">Avançado</option></select></label>
+        <label>Dificuldade pedagógica<select name="difficulty"><option value="progressive">Progressiva</option><option value="foundations">Fundamentos</option><option value="intermediate">Intermediário</option><option value="advanced">Avançado</option></select></label>
         <label>Modo de resolução<select name="mode"><option value="bench">Bancada visual</option><option value="operational">Operacional · terminais</option></select></label>
-        <input type="hidden" name="modality" value="diagnostic">
       </div>
-      <p class="exercise-list-note">As opções Fundamentos e Conceitual ainda não estão cobertas pelo Exercise Engine. “Progressivo” combina apenas as dificuldades nativas disponíveis; não significa progressão por certificação. Routing exige Gateway + Inter-VLAN; serviços exige DHCP + DNS; rede externa exige Rotas + ICMP; diagnóstico misto exige IPv4 + VLAN + Trunk + Gateway. A composição intercala as famílias compatíveis.</p>
-      <button type="submit">Gerar e salvar lista</button>
+      <div class="exercise-list-preview" data-list-preview aria-live="polite">Selecione uma modalidade e ao menos um conteúdo para ver a prévia da cobertura.</div>
+      <p class="exercise-list-note">Fundamentos, Intermediário, Avançado e Progressivo descrevem a complexidade desta lista. Não representam certificação ou domínio garantido. As combinações obrigatórias aparecem na prévia; pré-requisitos contextuais não são inseridos como questões.</p>
+        <button type="submit" disabled>Gerar e salvar lista</button>
     </form>
     <p class="exercise-list-status" data-exercise-list-status role="status" aria-live="polite">Listas salvas automaticamente neste navegador. Tentativas da bancada e Meus cenários mantêm seus próprios armazenamentos.</p>
+    <section class="exercise-list-capacity" data-attempt-capacity aria-labelledby="attempt-capacity-title"><h3 id="attempt-capacity-title">Capacidade das tentativas da bancada</h3><p data-attempt-capacity-summary></p><div data-attempt-capacity-rows></div></section>
     <div data-exercise-list-collection aria-live="polite"></div>
   </section>
   <section class="exercise-list-official" aria-labelledby="official-lists-title">
@@ -82,4 +81,4 @@
   <section aria-labelledby="integrator-title"><h2 id="integrator-title">Lista integradora</h2><p>Em preparação. Nenhuma atividade integradora disponível nesta etapa.</p></section>
 </main>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/integrated-lab-simulator.js' %}"></script><script src="{% static 'js/integrated-lab-profiles.js' %}"></script><script src="{% static 'js/integrated-lab-model.js' %}"></script><script src="{% static 'js/integrated-lab-services.js' %}"></script><script src="{% static 'js/integrated-lab-presets.js' %}"></script><script src="{% static 'js/integrated-lab-exercise-engine.js' %}"></script><script src="{% static 'js/integrated-lab-attempts.js' %}?v=uuid-fallback-1"></script><script src="{% static 'js/exercise-list-registry.js' %}?v=lists-v1-2"></script><script src="{% static 'js/exercise-list-engine.js' %}?v=lists-v1-2"></script><script src="{% static 'js/exercise-list-attempts.js' %}?v=lists-v1-2"></script><script src="{% static 'js/practice-attempts.js' %}"></script><script src="{% static 'js/exercise-lists-ui.js' %}?v=lists-v1-2"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/integrated-lab-simulator.js' %}"></script><script src="{% static 'js/integrated-lab-profiles.js' %}"></script><script src="{% static 'js/integrated-lab-model.js' %}"></script><script src="{% static 'js/integrated-lab-services.js' %}"></script><script src="{% static 'js/integrated-lab-presets.js' %}"></script><script src="{% static 'js/integrated-lab-exercise-engine.js' %}"></script><script src="{% static 'js/integrated-lab-attempts.js' %}?v=capacity-1"></script><script src="{% static 'js/exercise-list-registry.js' %}?v=lists-v2-2"></script><script src="{% static 'js/exercise-list-concept-engine.js' %}?v=lists-v2-2"></script><script src="{% static 'js/exercise-list-engine.js' %}?v=lists-v2-2"></script><script src="{% static 'js/exercise-list-attempts.js' %}?v=lists-v2-2"></script><script src="{% static 'js/practice-attempts.js' %}?v=lists-v2-2"></script><script src="{% static 'js/exercise-lists-ui.js' %}?v=lists-v2-2"></script>{% endblock %}

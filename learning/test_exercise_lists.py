@@ -9,17 +9,20 @@ class ExerciseListsPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         for text in (
             "Montar minha lista", "Listas salvas automaticamente neste navegador",
-            "Conceitual/visual ainda não", "multidisciplinar com Orchestrator ainda não",
+            "Conceitual / visual", "Diagnóstico / prática", "Combinada",
+            "Capacidade das tentativas da bancada", "Lista 1 — Comunicação na Camada 2",
             "1 · Comunicação na Camada 2", "2 · IPv4 e roteamento",
             "3 · Transporte e serviços", "4 · Diagnóstico integrado",
-            "L2-02 · Uma saída ou várias?", "NAT/PAT existe como família avançada",
+            "L2-02 · Uma saída ou várias?",
         ):
             self.assertContains(response, text)
+        self.assertContains(response, 'data-list-topic-options', html=False)
+        registry = (settings.BASE_DIR / "static" / "js" / "exercise-list-registry.js").read_text(encoding="utf-8")
         for value in ("IPV4", "VLAN", "TRUNK", "GATEWAY", "INTERVLAN", "ROUTES", "ICMP", "DHCP", "DNS"):
-            self.assertContains(response, f'value="{value}"', html=False)
+            self.assertIn(f'id:"{value}"', registry)
         for asset in (
             "exercise-list-registry.js", "exercise-list-engine.js", "exercise-list-attempts.js",
-            "exercise-lists-ui.js", "exercise-lists.css",
+            "exercise-list-concept-engine.js", "exercise-lists-ui.js", "exercise-lists.css",
         ):
             self.assertContains(response, asset)
 
@@ -48,7 +51,23 @@ class ExerciseListsPageTests(TestCase):
         attempt_engine = (settings.BASE_DIR / "static" / "js" / "integrated-lab-attempts.js").read_text(encoding="utf-8")
         self.assertIn('const KEY = "netstudy:attempts:v1"', attempt_engine)
         self.assertNotIn("exercise-lists", attempt_engine)
-        self.assertIn('const KEY="netstudy:exercise-lists:v1"', (settings.BASE_DIR / "static" / "js" / "exercise-list-attempts.js").read_text(encoding="utf-8"))
+        lists_engine = (settings.BASE_DIR / "static" / "js" / "exercise-list-attempts.js").read_text(encoding="utf-8")
+        self.assertIn('const KEY="netstudy:exercise-lists:v2"', lists_engine)
+        self.assertIn('LEGACY_KEY="netstudy:exercise-lists:v1"', lists_engine)
+        self.assertIn('const KEY = "netstudy:attempts:v1"', attempt_engine)
+
+    def test_conceptual_generation_is_separate_and_versioned(self):
+        registry = (settings.BASE_DIR / "static" / "js" / "exercise-list-registry.js").read_text(encoding="utf-8")
+        composer = (settings.BASE_DIR / "static" / "js" / "exercise-list-engine.js").read_text(encoding="utf-8")
+        ui = (settings.BASE_DIR / "static" / "js" / "exercise-lists-ui.js").read_text(encoding="utf-8")
+        self.assertIn('REGISTRY_VERSION:"2"', registry)
+        self.assertIn('concept("concept.ipv4.network-address"', registry)
+        self.assertIn('concept("concept.trunk.allowed-vlans"', registry)
+        self.assertIn('conceptSignature', composer)
+        self.assertIn('data-list-recover', ui)
+        self.assertIn('Recuperar mesma atividade', ui)
+        page = self.client.get(reverse("learning:practice"))
+        self.assertContains(page, "lists-v2-2")
 
     def test_list_controls_keep_keyboard_and_small_screen_support(self):
         response = self.client.get(reverse("learning:practice"))

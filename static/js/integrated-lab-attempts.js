@@ -210,10 +210,13 @@
       return replace(id, item => ({...item, currentScenario: copy(item.initialScenario), status: "in_progress",
         startedAt: now(), updatedAt: now(), completedAt: null, progress: emptyProgress(), checks: []}));
     }
-    function discard(id) { const items = read(); const index = find(items, id); items.splice(index, 1); write(items); }
+    function capacity() { const items = list(); return {limit: LIMITS.attempts, used: items.length, available: Math.max(0, LIMITS.attempts - items.length), attempts: items}; }
+    function discard(id) { const items = read(); const index = find(items, id);
+      if (items[index].status === "in_progress") throw new Error("Tentativa em andamento protegida; conclua, reinicie ou mantenha seus dados antes de gerenciar a capacidade.");
+      items.splice(index, 1); write(items); }
     function newVariation(id, seed) { const old = get(id); if (String(seed) === old.seed) throw new TypeError("A nova seed deve ser diferente.");
       return createAttempt(old.exerciseId, seed, old.difficulty, old.mode); }
-    return Object.freeze({list, get, createAttempt, resume, begin, update, verify, recordCommand, restart, discard, newVariation});
+    return Object.freeze({list, get, createAttempt, resume, begin, update, verify, recordCommand, restart, capacity, discard, newVariation});
   }
   const api = {KEY, SCHEMA_VERSION, GENERATOR_VERSION, LIMITS, create};
   if (typeof module === "object" && module.exports) api._uuidForTests = uuid;

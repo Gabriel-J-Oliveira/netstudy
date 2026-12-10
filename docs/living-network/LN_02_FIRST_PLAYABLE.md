@@ -42,7 +42,7 @@ Há foco visível, controles de toque, rótulos e alternativas textuais para dia
 
 ## Validação
 
-Testes Node cobrem o reducer e a sequência completa, avaliação, erros de armazenamento, restauração, pré-requisitos, respostas e as três variações do checkpoint. Um teste Django confirma a rota standalone e que LN-01, portal, Aprender e bancada continuam atendendo. A homologação visual de desktop, celular, teclado e preferências de movimento deve ser registrada junto à entrega.
+Testes Node cobrem o reducer e a sequência completa, avaliação, erros de armazenamento, restauração, pré-requisitos, respostas e as três variações do checkpoint. Um teste Django confirma a rota standalone e que LN-01, portal, Aprender e bancada continuam atendendo. Homologação manual no Chrome: `/jogar/` respondeu HTTP 200; o percurso das duas fases, erros com recuperação, conclusão, retomada após recarga e preservação de LN-01 foram percorridos. Em desktop (1920 px) a bancada de cabos ficou em três colunas; em 360 px o documento mediu 345 px de largura e manteve PCs/cabo em uma linha, sem overflow horizontal. Seleção de pontas por teclado também foi verificada. A preferência de movimento reduzido foi implementada via CSS, mas não alternada manualmente no navegador.
 
 ## Limites e próximos incrementos
 

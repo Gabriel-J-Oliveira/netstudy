@@ -163,3 +163,7 @@ Este registro consolida decisões discutidas após avaliação do LN-01 em 08/12
 - [PRODUCT_ARCHITECTURE.md](PRODUCT_ARCHITECTURE.md)
 
 Em divergências sobre direção futura, este registro posterior orienta o planejamento; os anteriores descrevem o protótipo entregue. Atualizar conforme requisitos 03–06 e detalhes do requisito 02 forem negociados, distinguindo decisões, hipóteses e implementação verificada.
+
+## LN-02 — implementação entregue
+
+A implementação funcional da primeira experiência jogável está documentada em [`LN_02_FIRST_PLAYABLE.md`](LN_02_FIRST_PLAYABLE.md). A campanha `/jogar/` é uma experiência separada do protótipo LN-01 (`/game-design-lab/`), das aulas, checkpoints e da bancada. Esta entrega implementa duas fases Iniciante, estado local versionado, tutor roteirizado, validação determinística e conteúdo demonstrativo; as capacidades futuras descritas neste documento continuam sendo planejamento, salvo onde marcadas como implementadas no documento LN-02.

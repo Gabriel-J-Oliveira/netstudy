@@ -276,6 +276,9 @@ def home(request):
     return render(request, "learning/home.html", _context(request, current_topic=None))
 
 
+def living_network_game(request):
+    return render(request, "learning/living_network_game.html")
+
 def living_network_lab(request):
     return render(request, "learning/living_network_lab.html")
 

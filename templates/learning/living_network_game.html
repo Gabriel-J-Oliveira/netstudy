@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061522">
+  <title>Jogar · NetStudy</title>
+  <link rel="stylesheet" href="{% static 'css/living-game.css' %}?v=ln02-3">
+</head>
+<body class="living-game-page">
+  <a class="skip-link" href="#game-main">Pular para a campanha</a>
+  <header class="game-topbar">
+    <a class="game-brand" href="{% url 'learning:home' %}" aria-label="NetStudy, voltar ao portal"><span class="brand-mark" aria-hidden="true">N</span><span>NETSTUDY<small> · JOGAR</small></span></a>
+    <div class="topbar-context"><span class="online-dot" aria-hidden="true"></span> CAMPANHA · FUNDAMENTOS</div>
+    <a class="portal-link" href="{% url 'learning:home' %}">Voltar ao portal</a>
+  </header>
+  <main id="game-main" class="game-main" data-living-game>
+    <div class="game-live" data-game-live role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="storage-note" data-storage-note hidden role="status"></div>
+    <noscript><p class="noscript-note">Esta campanha precisa de JavaScript para executar as interações. As aulas continuam disponíveis no portal NetStudy.</p></noscript>
+    <div data-game-screen></div>
+  </main>
+  <footer class="game-footer"><span>NETSTUDY · EXPERIÊNCIA DE CAMPANHA</span><span>Estado local no dispositivo · não altera o progresso das aulas</span></footer>
+  <script src="{% static 'js/living-game-content.js' %}?v=ln02-3"></script>
+  <script src="{% static 'js/living-game-state.js' %}?v=ln02-3"></script>
+  <script src="{% static 'js/living-game-evaluator.js' %}?v=ln02-3"></script>
+  <script src="{% static 'js/living-game-components.js' %}?v=ln02-3"></script>
+  <script src="{% static 'js/living-game-app.js' %}?v=ln02-3"></script>
+</body>
+</html>

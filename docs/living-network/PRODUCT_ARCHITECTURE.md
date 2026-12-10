@@ -38,3 +38,7 @@ Possível integração futura com IA requer contrato e política separados: tuto
 - `static/js/living-network-state.test.js`: schema, transições, persistência isolada, estado inválido/corrompido e falha de armazenamento.
 - `static/js/living-network-adapter.test.js`: três patterns existentes, avaliação determinística, topologia e eventos produzidos pelos modelos já publicados.
 - Homologação manual recomendada: estilos, três cenas, navegação/recarga, respostas corretas e incorretas, sequência, missão prática e cursor anterior/próximo, desktop e telas 360/390/430 px.
+
+## LN-02 — campanha jogável isolada
+
+`/jogar/` é a nova campanha standalone de duas fases descrita em [`LN_02_FIRST_PLAYABLE.md`](LN_02_FIRST_PLAYABLE.md). Ela usa módulos próprios de conteúdo, estado local, avaliação e renderização, sem substituir `/game-design-lab/`, aulas, checkpoints, Exercise/Attempt Engine ou bancada. Não há integração remota nem dependência de IA.
